@@ -6,10 +6,30 @@ from ledger import begin,number,require,write,table
 
 def norm(v):return unicodedata.normalize('NFKC',str(v) if v is not None else '').strip().replace('−','-').replace('μ','µ')
 
+def compile_units(rules):
+    """Compile each metric separately. Identical aliases must agree as affine maps."""
+    compiled={}
+    for metric,rule in rules.items():
+        factors={};names={}
+        for symbol,spec in rule['units'].items():
+            key=norm(symbol)
+            if isinstance(spec,list):
+                if len(spec)!=2:raise ValueError(f'{metric}: expected [factor, offset] for {symbol!r}')
+                a,b=map(number,spec)
+            else:a,b=number(spec),number(0)
+            if not a:raise ValueError(f'{metric}: zero unit scale for {symbol!r}')
+            if key in factors and factors[key]!=(a,b):
+                raise ValueError(f'{metric}: conflicting unit rules for {names[key]!r} and {symbol!r}')
+            if key not in factors:
+                factors[key]=(a,b);names[key]=symbol
+        compiled[metric]=factors
+    return compiled
+
 def run(plan,cols,rows,out):
     keys=plan['keys']; metric,value,unit=(plan[k] for k in ('metric','value','unit'))
     if not keys or metric not in keys or set(keys)&{value,unit} or len({metric,value,unit})!=3:raise ValueError('need distinct roles and an aggregate key including metric')
     require(cols,keys+[metric,value,unit]); rules=plan['rules']; log=[];groups=defaultdict(list)
+    conversions=compile_units(rules)
     for row in rows:
         original={k:row[k] for k in cols};item=original.copy(); no=row['record_no']
         event={'record_no':no,'before':original,'flags':[],'decision':'review'};log.append(event)
@@ -22,13 +42,13 @@ def run(plan,cols,rows,out):
         text=norm(item[value]);u=norm(item[unit]);event['rule']=item[metric]
         if not text or text in {norm(m) for m in rule.get('missing',[])}:event['flags'].append('missing');continue
         if text.startswith(('<','>','≤','≥')):event['flags'].append('censored');continue
-        conv={norm(k):v for k,v in rule['units'].items()}
+        conv=conversions[item[metric]]
         if u not in conv:event['flags'].append('unknown_unit');continue
         try:
             if rule.get('decimal_comma') and ',' in text and '.' not in text:text=text.replace(',','.')
             raw=number(text)
         except ValueError:event['flags'].append('invalid_numeric');continue
-        coeff=conv[u]; a,b=coeff if isinstance(coeff,list) else (coeff,0)
+        a,b=conv[u]
         with localcontext() as ctx:
             ctx.prec=80;ctx.traps[Inexact]=True
             new=raw*number(a)+number(b)
