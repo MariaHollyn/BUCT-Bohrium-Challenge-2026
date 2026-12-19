@@ -14,10 +14,30 @@ def apply(source,ops,dest):
             part=state['slides'][pg-1]['part'].lstrip('/')
             if part not in edited:edited[part]=ET.fromstring(z.read(part),ET.XMLParser(resolve_entities=False,no_network=True))
             ns={'p':'http://schemas.openxmlformats.org/presentationml/2006/main','a':'http://schemas.openxmlformats.org/drawingml/2006/main'}
-            shapes=edited[part].xpath('//p:sp[p:nvSpPr/p:cNvPr[@id=$sid]]',sid=str(op['id']),namespaces=ns)
-            require(len(shapes)==1,'target is not a unique editable shape')
+            target_cell=op.get('cell')
+            if target_cell is not None:
+                require(isinstance(target_cell,list) and len(target_cell)==2 and all(type(v) is int and v>=0 for v in target_cell),'cell must contain zero-based [row,column]')
+                rows=edited[part].xpath('//p:graphicFrame[p:nvGraphicFramePr/p:cNvPr[@id=$sid]]/a:graphic/a:graphicData/a:tbl',sid=str(op['id']),namespaces=ns)
+                require(len(rows)==1,'target is not a unique native table')
+                trs=rows[0].xpath('./a:tr',namespaces=ns);ri,ci=target_cell
+                require(ri<len(trs),'row out of bounds')
+                cells=trs[ri].xpath('./a:tc',namespaces=ns)
+                require(ci<len(cells),'column out of bounds');cell=cells[ci]
+                require(cell.get('gridSpan','1')=='1' and cell.get('rowSpan','1')=='1' and all(cell.get(k,'0') in ('0','false') for k in ['vMerge','hMerge']),'merged cell needs manual review')
+                require(not cell.xpath('.//a:fld | .//a:br',namespaces=ns),'field or split text in cell')
+                if 'row_label' in op:
+                    label=''.join(cells[0].xpath('./a:txBody/a:p/a:r/a:t/text()',namespaces=ns))
+                    require(label==op['row_label'],'row label changed')
+                shapes=[cell]
+            else:
+                shapes=edited[part].xpath('//p:sp[p:nvSpPr/p:cNvPr[@id=$sid]]',sid=str(op['id']),namespaces=ns)
+                require(len(shapes)==1,'target is not a unique editable shape')
             old,new=op['before'],op['after'];require(old and new and old!=new and '\n' not in new and op['reason'].strip(),'need exact, justified single-run edit')
-            paragraphs=shapes[0].xpath('./p:txBody/a:p',namespaces=ns)
+            path='./a:txBody/a:p' if target_cell is not None else './p:txBody/a:p'
+            paragraphs=shapes[0].xpath(path,namespaces=ns)
+            if target_cell is not None:
+                require(len(paragraphs)==1,'multiline cell needs review')
+                require(''.join(paragraphs[0].xpath('./a:r/a:t/text()',namespaces=ns))==old,'cell text changed or incomplete match')
             if 'paragraph_index' in op:
                 pi=op['paragraph_index']
                 require(type(pi) is int and 0<=pi<len(paragraphs),'paragraph index out of bounds')
@@ -38,5 +58,10 @@ def apply(source,ops,dest):
     after=package(dest);delta=sorted(k for k,v in before.items() if after.get(k)!=v)
     require(set(before)==set(after) and set(delta)==set(edited),'unexpected part changes')
     check=scan(dest);require(len(check['slides'])==len(state['slides']),'page count changed')
+    for op in changes:
+        if op.get('cell') is None:continue
+        ri,ci=op['cell'];after_slide=check['slides'][op['page']-1]
+        target=[s for s in after_slide['shapes'] if s['id']==op['id'] and 'table' in s]
+        require(len(target)==1 and target[0]['table'][ri][ci]==op['after'],'cell readback mismatch')
     return dict(source=stamp(source),output=stamp(dest),changes=changes,parts_changed=delta,all_other_parts_equal=True,status='render_and_review')
 if __name__=='__main__':write(sys.argv[4],apply(sys.argv[1],load(sys.argv[2]),sys.argv[3]))
