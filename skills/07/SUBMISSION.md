@@ -11,4 +11,6 @@
 
 另用 Poppler 渲染两份本地合成 PDF，核对 76.2 × 38.1 mm 的页面、有效图案与纯色页；未根据像素猜测矢量属性。
 
-用 Matplotlib 3.10.3 调用 demo.py 的 make_figure()，按 85 × 65 mm 分别导出 TIFF、PDF 和 EPS。TIFF 重读为 1003 × 767 像素、双轴 300 dpi、RGB、LZW，宽高误差均小于 0.1 mm；PDF 经过 Poppler 实际渲染，单页尺寸与非空检查通过。EPS 的文件头与边界尺寸通过，但本次环境无 Ghostscript，实际渲染与可见内容未核验，预检如实给出 all_pass=false。字体、期刊色彩配置和真实案例的画面完整性须按任务继续核验，不主张已通过平台。
+用 Matplotlib 3.10.3 调用 demo.py 的 make_figure()，按 85 × 65 mm 分别导出 TIFF、PDF 和 EPS。修订前 TIFF 重读为 1003 × 767 像素、双轴 300 dpi、RGB、LZW，宽高误差均小于 0.1 mm；PDF 经过 Poppler 实际渲染，单页尺寸与非空检查通过。EPS 的文件头与边界尺寸通过，但本次环境无 Ghostscript，实际渲染与可见内容未核验，预检如实给出 all_pass=false。字体、期刊色彩配置和真实案例的画面完整性须按任务继续核验，不主张已通过平台。
+
+新版从原始 Figure 按最近整数像素渲染。85 × 65 mm、300 dpi 时，TIFF 实测 1004 × 768，两个方向都在 0.04 mm 内；旧版在同一容差下不通过。100 字节上限的负例仍被拒绝；PDF 重渲染页框通过。

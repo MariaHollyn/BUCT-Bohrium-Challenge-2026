@@ -37,7 +37,15 @@ def clean_id(s):
     if not re.fullmatch('[a-zA-Z0-9_-]+',s):raise ValueError('use simple unique output stems')
     return s
 
+def symbol_digest(symbol):
+    # Normalize attribute order and indentation only, not geometry or text glyphs.
+    def record(n):
+        return [n.tag,sorted(n.attrib.items()),n.text if (n.text or '').strip() else '',
+                [[record(c),c.tail if (c.tail or '').strip() else ''] for c in n]]
+    return hashlib.sha256(json.dumps(record(symbol),ensure_ascii=False).encode('utf8')).hexdigest()
+
 def series(plan,out,base):
+    assets={};instances=[]
     rules=plan['roles']; inventory=[];seen=set()
     if not plan['figures']:raise ValueError('no figures')
     for spec in plan['figures']:
@@ -52,6 +60,12 @@ def series(plan,out,base):
             if ref:
                 if name(e)!='use' or not ref.startswith('#') or ref[1:] not in ids:raise ValueError('need existing symbol and use')
                 if name(ids[ref[1:]])!='symbol':raise ValueError('reference is not a symbol')
+                signature=symbol_digest(ids[ref[1:]])
+                if rule.get('symbol_sha256') and signature!=rule['symbol_sha256']:
+                    raise ValueError('asset differs from approved source: '+role)
+                if assets.setdefault(role,signature)!=signature:
+                    raise ValueError('inconsistent symbol for role '+role+' in '+stem)
+                instances.append(dict(panel=stem,object_id=id_,role=role,symbol=ref,symbol_sha256=signature))
                 for k in ['href','{http://www.w3.org/1999/xlink}href']:
                     if k in e.attrib:e.set(k,ref)
                 e.set('href',ref)
@@ -66,7 +80,7 @@ def series(plan,out,base):
         check,new_ids=read_svg(path)
         if set(ids)!=set(new_ids):raise ValueError('id inventory changed')
         inventory.append(dict(figure=stem,source_sha256=hashlib.sha256(src.read_bytes()).hexdigest(),mapped_counts=count,source_elements=sum(1 for e in before.iter()),changes=changes))
-    return {'roles':rules,'figures':inventory,'scope':'logical mappings and XML invariants, not visual equivalence'}
+    return {'roles':rules,'role_assets':assets,'asset_instances':instances,'figures':inventory,'scope':'logical mappings and XML invariants, not visual equivalence'}
 
 def main(mode):
     cfg=Path(sys.argv[1]);plan=json.loads(cfg.read_text(encoding='utf-8-sig'));out=Path(sys.argv[2]);out.mkdir(parents=True,exist_ok=False)

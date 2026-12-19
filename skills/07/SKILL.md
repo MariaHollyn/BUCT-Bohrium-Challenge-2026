@@ -29,3 +29,7 @@ python -B "$K/export_artwork.py" "$K/example.json" "$K/demo.py" /app/work/demo-7
 ```
 
 示意输出：demo.tiff 和 preflight.json；检查 measured 后再判定。  运行实际案例时按工单替换输入，使用全新目录。脚本只提供可测部分。将最终真实文件放进 /app/output，按原始字段、类型、相对路径和 case_id 写 result.json，逐项说明来源、状态、证据与限制。用 `python -B "$K/casecheck.py" /input/case.json /app/output 实际相对文件名` 做基础检查，再手工逐项核对契约及视觉结果。真实失败标为部分完成，禁止捏造测评。
+
+## 画幅与像素网格
+
+在 TIFF 导出前计算两个方向各自最接近目标的整数像素数，按这个画布从作图对象直接重绘。source_hints 记录 requested_pixel_grid 和 quantization_mm（可表示大小减目标大小）；它们是计划值，不是实测值。检查 measurements 的像素、双轴分辨率和毫米值，核对实际容差。若指定尺寸与固定 DPI 无法同时精确实现，报告最小误差与不通过项，不私自放宽容差。文件过大先尝试允许的无损压缩，不能降采样冒充合规。

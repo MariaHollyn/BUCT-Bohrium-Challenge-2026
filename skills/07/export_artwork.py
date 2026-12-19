@@ -161,7 +161,14 @@ def run(reqfile,script,directory):
         try:
             w=float(req.get('width_mm',fig.get_figwidth()*25.4));h=float(req.get('height_mm',fig.get_figheight()*25.4));dpi=float(req.get('dpi',req.get('min_dpi',300)))
             if not all(math.isfinite(z) and z>0 for z in (w,h,dpi)) or w*h*(dpi/25.4)**2>100000000:raise ValueError('unsafe or invalid canvas size')
-            fig.set_size_inches(w/25.4,h/25.4,forward=True)
+            if fmt=='TIFF':
+                # Choose the nearest realizable pixel grid before rendering. No interpolation.
+                nx,ny=round(w*dpi/25.4),round(h*dpi/25.4)
+                if min(nx,ny)<1 or nx*ny>100000000:raise ValueError('invalid requested pixel grid')
+                hints['requested_pixel_grid']=[nx,ny]
+                hints['quantization_mm']=[nx*25.4/dpi-w,ny*25.4/dpi-h]
+                fig.set_size_inches((nx+1e-7)/dpi,(ny+1e-7)/dpi,forward=True)
+            else:fig.set_size_inches(w/25.4,h/25.4,forward=True)
             lower=req.get('min_linewidth_pt',req.get('min_line_width_pt'))
             if lower is not None:
                 for artist in fig.findobj(match=Line2D):
@@ -182,6 +189,8 @@ def run(reqfile,script,directory):
                     rendered.save(target,format='TIFF',compression=req.get('compression','tiff_lzw'),dpi=(dpi,dpi))
             else:fig.savefig(target,format=fmt.lower(),dpi=dpi,transparent=transparent)
             m,extra=measure(target,fmt);notes+=extra
+            if fmt=='TIFF' and [m['width_px'],m['height_px']]!=hints['requested_pixel_grid']:
+                notes.append('exported pixel grid differs from planned canvas; inspect savefig settings')
         finally:plt.close(fig)
     notes.extend(sorted({str(v.message) for v in caught if 'Glyph' in str(v.message)}));checks=evaluate(req,m)
     for key in ('decoded','nonblank'):

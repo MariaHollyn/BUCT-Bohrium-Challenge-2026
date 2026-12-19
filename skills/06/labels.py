@@ -40,6 +40,13 @@ def clean_id(s):
 def labels(plan,out,base):
     source=base/plan['file'];tree,ids=read_svg(source);changes=[];targets=set();boxes=[];flags=[]
     if not plan['edits']:raise ValueError('no label edits')
+    parents={child:par for par in tree.iter() for child in par}
+    viewport=tree.get('viewBox');bounds=None
+    if viewport:
+        bounds=list(map(float,viewport.replace(',',' ').split()))
+        if len(bounds)!=4 or not all(map(math.isfinite,bounds)) or min(bounds[2:])<=0:raise ValueError('invalid viewBox')
+    else:flags.append('missing viewBox: confirm page coordinates manually')
+    protected_boxes=plan.get('protected_boxes',{})
     for edit in plan['edits']:
         k=edit['id'];node=ids[k]
         if name(node)!='text' or k in targets:raise ValueError('target must be a unique SVG text')
@@ -50,6 +57,18 @@ def labels(plan,out,base):
         if not lines or not all(isinstance(v,str) and v.strip() for v in lines) or min(size,gap,w,h)<=0 or not all(map(math.isfinite,[x,y,w,h,size,gap])):raise ValueError('invalid line or box')
         if '\n'.join(lines)!=edit['approved']:raise ValueError('does not match approved text')
         if node.get('transform') or any(a in node.attrib for a in ('textLength','rotate','dx','dy')):raise ValueError('manual transformed label')
+        ancestor=parents.get(node)
+        while ancestor is not None:
+            if ancestor.get('transform') or (ancestor is not tree and name(ancestor)=='svg'):
+                raise ValueError('resolve parent transform or nested viewport: '+k)
+            ancestor=parents.get(ancestor)
+        if bounds:
+            x0,y0,vw,vh=bounds
+            if x<x0 or y<y0 or x+w>x0+vw or y+h>y0+vh:flags.append('outside viewBox '+k)
+        for region,rectangle in protected_boxes.items():
+            a,b,c,d=map(float,rectangle)
+            if not all(map(math.isfinite,[a,b,c,d])) or min(c,d)<=0:raise ValueError('invalid protected region '+region)
+            if min(a+c,x+w)>max(a,x) and min(b+d,y+h)>max(b,y):flags.append('protected overlap '+k+' '+region)
         for a,b,c,d,other in boxes:
             if min(a+c,x+w)>max(a,x) and min(b+d,y+h)>max(b,y):flags.append('box overlap '+k+' '+other)
         boxes.append((x,y,w,h,k))
@@ -73,7 +92,7 @@ def labels(plan,out,base):
                 tail=n.tail;k=n.get('id');n.clear();n.set('id',k);n.tail=tail
         return digest(root)
     if protected(original)!=protected(rendered):raise ValueError('protected structure changed')
-    return dict(labels=changes,review=flags,protected_xml_equal=True,scope='XML text and layout estimates only; inspect rasterized result')
+    return dict(labels=changes,review=flags,view_box=bounds,regions=list(protected_boxes),protected_xml_equal=True,scope='XML text and layout estimates only; inspect rasterized result')
 
 def main(mode):
     cfg=Path(sys.argv[1]);plan=json.loads(cfg.read_text(encoding='utf-8-sig'));out=Path(sys.argv[2]);out.mkdir(parents=True,exist_ok=False)
