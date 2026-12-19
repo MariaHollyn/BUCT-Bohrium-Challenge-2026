@@ -1,0 +1,10 @@
+site,metric,value,unit
+A,concentration,0,mg/L
+Station-A,concentration,0,µg/L
+B,concentration,ND,mg/L
+C,concentration,1050,µg/L
+D,concentration,1,mg/L
+D,concentration,2,mg/L
+E,concentration,100,mg/L
+F,concentration,<1,mg/L
+G,concentration,3,?

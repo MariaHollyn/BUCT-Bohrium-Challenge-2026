@@ -1,0 +1,10 @@
+{
+  "format": "TIFF",
+  "file_name": "demo.tiff",
+  "width_mm": 85,
+  "height_mm": 65,
+  "dpi": 300,
+  "color_mode": "RGB",
+  "compression": "tiff_lzw",
+  "max_bytes": 3000000
+}

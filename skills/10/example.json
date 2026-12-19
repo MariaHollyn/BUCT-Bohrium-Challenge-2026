@@ -1,0 +1,25 @@
+{
+  "template": "template.pptx",
+  "case_id": "demo",
+  "audience": "Methods seminar",
+  "count": 1,
+  "seconds": 60,
+  "reserve": 10,
+  "pages": [
+    {
+      "layout": 1,
+      "role": "evidence",
+      "claim": "A pilot result needs replication",
+      "refs": [
+        "Demo §1"
+      ],
+      "notes": "Discuss the measurement limit and ask what replication would test.",
+      "sec": 45,
+      "source_page": 1,
+      "source_title": 2,
+      "mapping": {
+        "1": 3
+      }
+    }
+  ]
+}

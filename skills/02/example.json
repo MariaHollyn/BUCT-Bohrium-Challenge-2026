@@ -1,0 +1,11 @@
+{
+  "y": "signal",
+  "id": "obs",
+  "group": "batch",
+  "unit": "mV",
+  "groups": [
+    "A",
+    "B"
+  ],
+  "method": "describe"
+}

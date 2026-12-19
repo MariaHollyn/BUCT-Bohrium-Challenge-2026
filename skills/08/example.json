@@ -1,0 +1,33 @@
+{
+  "template": "template.pptx",
+  "case_id": "demo",
+  "audience": "Methods seminar",
+  "count": 1,
+  "seconds": 60,
+  "reserve": 10,
+  "pages": [
+    {
+      "layout": 1,
+      "role": "evidence",
+      "claim": "A pilot result needs replication",
+      "refs": [
+        "Demo §1"
+      ],
+      "notes": "Discuss the measurement limit and ask what replication would test.",
+      "sec": 45,
+      "slots": {
+        "1": [
+          "One pilot run",
+          "No inference about other sites"
+        ]
+      },
+      "evidence": {
+        "Demo §1": {
+          "source": "excerpt.txt",
+          "quote": "One pilot run",
+          "limits": "No replication"
+        }
+      }
+    }
+  ]
+}

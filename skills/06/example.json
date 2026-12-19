@@ -1,0 +1,23 @@
+{
+  "file": "example.svg",
+  "font": "Noto Sans CJK SC, sans-serif",
+  "version": "zh-en",
+  "edits": [
+    {
+      "id": "label",
+      "before": "Temprature (C)",
+      "lines": [
+        "温度 (°C)",
+        "Temperature (°C)"
+      ],
+      "approved": "温度 (°C)\nTemperature (°C)",
+      "box": [
+        103,
+        55,
+        260,
+        60
+      ],
+      "font_size": 18
+    }
+  ]
+}

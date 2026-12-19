@@ -1,0 +1,47 @@
+{
+  "roles": {
+    "sensor": {
+      "tag": "use",
+      "asset_ref": "#unit",
+      "style": {
+        "fill": "#21678A"
+      },
+      "source": "example.svg#unit"
+    },
+    "caption": {
+      "tag": "text",
+      "style": {
+        "font-size": "15px",
+        "font-family": "DejaVu Sans",
+        "fill": "#173449"
+      },
+      "source": "demo type rule"
+    }
+  },
+  "figures": [
+    {
+      "name": "example",
+      "file": "example.svg",
+      "mapping": {
+        "u1": "sensor",
+        "label": "caption"
+      },
+      "counts": {
+        "sensor": 1,
+        "caption": 1
+      }
+    },
+    {
+      "name": "second",
+      "file": "second.svg",
+      "mapping": {
+        "u1": "sensor",
+        "label": "caption"
+      },
+      "counts": {
+        "sensor": 1,
+        "caption": 1
+      }
+    }
+  ]
+}

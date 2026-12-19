@@ -1,0 +1,1 @@
+{"keys":["site","metric"],"metric":"metric","value":"value","unit":"unit","aliases":{"site":{"Station-A":"A"}},"rules":{"concentration":{"target":"mg/L","units":{"mg/L":"1","µg/L":"0.001"},"bounds":[0,90],"missing":["ND","-999"]}},"duplicates":"first_equivalent"}

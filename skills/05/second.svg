@@ -1,0 +1,1 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 180"><defs><symbol id="unit" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></symbol></defs><use id="u1" href="#unit" x="25" y="63" width="38" height="38"/><path id="link" d="M65 84H97" stroke="#222"/><text id="label" x="106" y="84">Temprature (C)</text></svg>

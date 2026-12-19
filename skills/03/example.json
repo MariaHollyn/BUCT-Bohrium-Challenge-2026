@@ -1,0 +1,14 @@
+{
+  "y": "signal",
+  "id": "obs",
+  "group": "batch",
+  "unit": "mV",
+  "groups": [
+    "A",
+    "B"
+  ],
+  "x": "time",
+  "x_unit": "s",
+  "title": "Signal by batch",
+  "plot": "scatter"
+}
