@@ -28,3 +28,10 @@ python -B "$K/clean.py" "$K/example.csv" "$K/example.json" /app/work/demo-01
 ```
 
 示意输出：clean.csv 保留 A 和 C，逐行裁决见 decisions.json。
+
+
+## 交付前逐键复核
+
+clean.py 在输出落盘后自动调用 reconcile.py。先看 reconciliation.json 的 mixed_keys_for_review：若同一复合键下既有保留值又有待审值，逐个列出来源编号、原始单位、证据和未决原因。不得用合法记录覆盖另一条异常记录。incomplete_keys 不能参与合并。若工单要求整键隔离，保留现有分区作审计底稿，在工作区按工单另建交付表并复核各组数量。unresolved 为真时，不得宣称全部记录已解决。
+
+blank_source_rates 只统计空白，不含业务缺失码；changed_kept_cells_by_column 仅计保留记录中变化的单元格。linked_records 是重复行到保留行的对应关系。若程序中止或文件不一致，先修复输入映射或处理规则，再换新目录重跑。可用 `python -B "$K/reconcile.py" 原始输入 清洗输出目录` 重新核账。核账成功只说明文件之间吻合，指标定义、换算规则和来源优先级仍需对照工单核实。

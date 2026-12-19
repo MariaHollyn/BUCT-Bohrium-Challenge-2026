@@ -56,4 +56,11 @@ def run(plan,cols,rows,out):
     write(out,'decisions.json',log)
     write(out,'quality.json',dict(n_input=len(rows),n_clean=len(resolved),decisions=counts,nonexclusive_flags=flags,by_metric={str(m):dict(Counter(e['decision'] for e in log if e.get('rule')==m)) for m in sorted({e.get('rule') for e in log},key=str)},blank_raw_by_field={k:sum(not norm(r[k]) for r in rows) for k in cols},unit_qc_basis=rules,scope='transcribed aggregate cells, not individuals'))
 
-if __name__=='__main__':run(*begin())
+if __name__=='__main__':
+    import sys
+    from reconcile import reconcile_clean
+    plan, cols, rows, out = begin()
+    run(plan, cols, rows, out)
+    audit = reconcile_clean(sys.argv[1], out)
+    write(out, 'reconciliation.json', audit)
+    print('records:',audit['rows'],'unresolved:',audit['unresolved'],'mixed keys:',len(audit['mixed_keys_for_review']))
