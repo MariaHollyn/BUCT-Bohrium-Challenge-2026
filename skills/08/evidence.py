@@ -3,6 +3,13 @@ from pathlib import Path
 import re,sys
 from deck import load,write,require,stamp,timing
 
+def numeric_edge(text, start, end):
+    # A fragment of a larger, signed or decimal number is not an exact quotation.
+    prev=text[:start];tail=text[end:]
+    if text[start].isdigit() and re.search(r'(?:[0-9+−-]|\d[.,]|\d[eE])$',prev):return False
+    if text[end-1].isdigit() and re.match(r'(?:[0-9%‰]|[.,]\d|[eE][+−-]?\d)',tail):return False
+    return True
+
 def compare(plan,base):
     budget=timing(plan);results=[];cache={}
     def key(t):return ' '.join(t.replace('\u00ad','').split())
@@ -22,8 +29,11 @@ def compare(plan,base):
                         with fitz.open(f) as doc:text=doc[pg-1].get_text()
                 else:text=f.read_text(encoding='utf-8-sig')
                 cache[f,pg]=key(text)
-            text=cache[f,pg];idx=text.find(excerpt);hits=text.count(excerpt)
-            results.append({'slide':n,'ref':ref,'source':stamp(f),'page':pg,'excerpt':raw,'matches':hits,'offset_normalized':idx,'status':'located' if hits==1 else 'inspect','claim':p['claim'],'limits':entry.get('limits','')})
+            text=cache[f,pg]
+            candidates=[m.start() for m in re.finditer('(?='+re.escape(excerpt)+')',text)
+                        if numeric_edge(text,m.start(),m.start()+len(excerpt))]
+            hits=len(candidates);idx=candidates[0] if hits else -1
+            results.append({'slide':n,'ref':ref,'source':stamp(f),'page':pg,'excerpt':raw,'matches':hits,'offset_normalized':idx,'candidate_offsets':candidates[:10],'nearby_text':text[max(0,idx-65):idx+len(excerpt)+65] if hits==1 else None,'status':'located' if hits==1 else 'inspect','claim':p['claim'],'limits':entry.get('limits','')})
     return {'timing':budget,'evidence':results,'review':[x['ref'] for x in results if x['status']!='located'],'scope':'text occurrence only; verify meaning, units, figures and uncertainty manually'}
 if __name__=='__main__':
     f=Path(sys.argv[1]);result=compare(load(f),f.parent);write(sys.argv[2],result);sys.exit(1 if result['review'] else 0)

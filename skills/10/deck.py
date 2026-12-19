@@ -63,6 +63,7 @@ def describe(s):
         d.update(idx=ph.idx, kind=str(ph.type), local_geometry=bool(s._element.xpath('./p:spPr/a:xfrm')))
     if s.has_text_frame:
         d['text'] = s.text
+        d['levels'] = [p.level for p in s.text_frame.paragraphs]
         d['runs'] = [[r.text for r in p.runs] for p in s.text_frame.paragraphs]
     if s.has_table:
         d['table'] = [[c.text for c in r.cells] for r in s.table.rows]
@@ -237,6 +238,13 @@ def build(plan, out):
             require(idx not in used and idx in by_idx, f'page {n}: reused or absent slot {idx}')
             used.add(idx)
             populate(by_idx[idx], lines, plan.get('body_pt'))
+            levels=p.get('outline_levels',{}).get(str(idx))
+            if levels is not None:
+                para=by_idx[idx].text_frame.paragraphs
+                require(len(para)==len(levels),'body levels disagree with paragraph count')
+                for row,level in zip(para,levels):
+                    require(type(level) is int and 0<=level<=8,'unsupported outline level')
+                    row.level=level
         assets = []
         for item in p.get('media', []):
             idx = item['idx']
@@ -265,6 +273,9 @@ def build(plan, out):
         require(set(expected['used']) <= {b.get('idx') for b in s['shapes']}, 'lost placeholder')
         require(expected['notes'] in s['notes'] and any(b.get('text') == expected['claim'] for b in s['shapes']),
                 'title/notes lost on save')
+        for idx,levels in expected.get('outline_levels',{}).items():
+            matches=[b for b in s['shapes'] if b.get('idx')==int(idx)]
+            require(len(matches)==1 and matches[0].get('levels')==levels,'outline lost during serialization')
         if expected['notes_mode'] == 'preserve':
             require(expected['notes'] == s['notes'], f"page {expected['page']}: source notes did not round-trip exactly")
     before = protected(package(template))

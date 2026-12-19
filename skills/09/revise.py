@@ -17,7 +17,17 @@ def apply(source,ops,dest):
             shapes=edited[part].xpath('//p:sp[p:nvSpPr/p:cNvPr[@id=$sid]]',sid=str(op['id']),namespaces=ns)
             require(len(shapes)==1,'target is not a unique editable shape')
             old,new=op['before'],op['after'];require(old and new and old!=new and '\n' not in new and op['reason'].strip(),'need exact, justified single-run edit')
-            nodes=shapes[0].xpath('./p:txBody/a:p/a:r/a:t',namespaces=ns)
+            paragraphs=shapes[0].xpath('./p:txBody/a:p',namespaces=ns)
+            if 'paragraph_index' in op:
+                pi=op['paragraph_index']
+                require(type(pi) is int and 0<=pi<len(paragraphs),'paragraph index out of bounds')
+                paragraphs=[paragraphs[pi]]
+            nodes=[node for paragraph in paragraphs for node in paragraph.xpath('./a:r/a:t',namespaces=ns)]
+            if 'run_index' in op:
+                ri=op['run_index']
+                require('paragraph_index' in op and type(ri) is int and 0<=ri<len(nodes),'run index out of bounds or missing paragraph')
+                nodes=[nodes[ri]]
+            require(not any(n.getparent().xpath('./a:rPr/a:hlinkClick | ./a:rPr/a:hlinkMouseOver',namespaces=ns) for n in nodes if old in (n.text or '')),'linked text requires explicit link review')
             require(sum((n.text or '').count(old) for n in nodes)==1,'missing, split or ambiguous literal; inspect scan and style boundaries')
             node=next(n for n in nodes if old in (n.text or ''));prev=node.text;node.text=prev.replace(old,new,1)
             changes.append(dict(op,part=part,original_run=prev,revised_run=node.text))

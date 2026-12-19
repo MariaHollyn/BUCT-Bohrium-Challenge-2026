@@ -11,7 +11,7 @@ def migrate(source,plan,dest,assets):
             if not (s.is_placeholder and s.has_text_frame and not s.text.strip() and not s.has_table and not s.has_chart and s.shape_type not in (ST.PICTURE,ST.GROUP)):
                 all_content.add((i,s.shape_id))
     for j,p in enumerate(spec['pages'],1):
-        pg=p['source_page'];require(1<=pg<=len(src.slides),'invalid source page');orig=src.slides[pg-1];shapes={s.shape_id:s for s in orig.shapes};p['slots']={};p['media']=[]
+        pg=p['source_page'];require(1<=pg<=len(src.slides),'invalid source page');orig=src.slides[pg-1];shapes={s.shape_id:s for s in orig.shapes};p['slots']={};p['media']=[];p['outline_levels']={}
         old_notes=read_notes(orig)
         # This is a source-derived field, not a plan override. The original
         # notes can already include references, timings and local line breaks.
@@ -34,7 +34,8 @@ def migrate(source,plan,dest,assets):
             elif s.has_text_frame:
                 require(not s._element.xpath('.//a:fld | .//a:hlinkClick | .//a:rPr[@baseline]'),'protect links, superscripts and fields manually')
                 p['slots'][str(idx)]=[a.text for a in s.text_frame.paragraphs if a.text.strip()]
-                warnings.append([pg,source_id,'plain paragraphs; inspect levels, emphasis and line breaks'])
+                p['outline_levels'][str(idx)]=[a.level for a in s.text_frame.paragraphs if a.text.strip()]
+                warnings.append([pg,source_id,'paragraph levels preserved; inspect emphasis, indent style and line breaks'])
             else:raise ValueError('chart, group or embedded object requires native reconstruction')
     omitted={(e['page'],e['id']) for e in spec.get('omit',[]) if e.get('reason','').strip()}
     require(omitted.isdisjoint(used) and omitted==all_content-used,'unmapped or incorrectly omitted: '+repr((all_content-used)^omitted))
