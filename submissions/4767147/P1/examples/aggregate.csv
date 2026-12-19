@@ -1,0 +1,14 @@
+arm,metric,reported,unit
+ A ,mass,1000,µg/L
+a,mass,1.00,mg/L
+B,mass,0,mg/L
+C,mass,ND,mg/L
+D,mass,<0.20,mg/L
+E,mass,-999,mg/L
+F,mass,31,mg/L
+G,mass,3,oz
+H,share,0.250,fraction
+I,share,2,%
+i,share,2.1,%
+J,mass,１８．０,mg/L
+K,share,,%
