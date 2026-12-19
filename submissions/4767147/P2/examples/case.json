@@ -1,0 +1,1 @@
+{"case_id":"synthetic-publication-audit","inputs":{"values":"observations.csv"},"task_file":"task.md","output_contract":["case_id","figures","summary","captions","cleaning_log"]}

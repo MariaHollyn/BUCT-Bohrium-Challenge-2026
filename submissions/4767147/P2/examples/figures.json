@@ -1,0 +1,6 @@
+{
+  "figures": [
+    {"id":"samples","number":1,"panels":[{"id":"A","chart":"scatter","x":"time","y":"signal","color":"batch","x_label":"Elapsed time","x_unit":"s","y_label":"Response","y_unit":"mV"}],"export":{"formats":["svg","png","pdf"],"dpi":300,"width_in":5,"height_in":3}},
+    {"id":"means","number":2,"panels":[{"id":"B","chart":"bar","x":"batch","y":"signal","aggregate":"mean","error":{"type":"sem"},"x_label":"Batch","y_label":"Response","y_unit":"mV"}],"export":{"formats":["svg","png","pdf"],"dpi":300,"width_in":4,"height_in":3}}
+  ]
+}

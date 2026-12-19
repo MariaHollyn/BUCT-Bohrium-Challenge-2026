@@ -1,0 +1,10 @@
+batch,time,signal
+Blue,1,1
+Amber,1,4
+Blue,2,2
+Amber,2,5
+Blue,2,2
+Amber,3,6
+Blue,4,3
+Amber,4,5
+Blue,5,NA
