@@ -13,8 +13,13 @@ def migrate(source,plan,dest,assets):
     for j,p in enumerate(spec['pages'],1):
         pg=p['source_page'];require(1<=pg<=len(src.slides),'invalid source page');orig=src.slides[pg-1];shapes={s.shape_id:s for s in orig.shapes};p['slots']={};p['media']=[]
         old_notes=read_notes(orig)
+        # This is a source-derived field, not a plan override. The original
+        # notes can already include references, timings and local line breaks.
+        p.pop('_original_notes_text',None)
         if old_notes:
-            if p.get('keep_notes',True):p['notes']=old_notes
+            if p.get('keep_notes',True):
+                p['notes']=old_notes
+                p['_original_notes_text']=old_notes
             else:require(p.get('notes_reason'),'justify changing existing speaker notes')
         title=shapes[p['source_title']];require(title.has_text_frame and title.text.strip(),'missing title')
         p['claim']=title.text;used.add((pg,title.shape_id));trace.append([pg,title.shape_id,j,'title'])

@@ -243,11 +243,17 @@ def build(plan, out):
             require(idx not in used and idx in by_idx, f'page {n}: reused or absent slot {idx}')
             used.add(idx)
             assets.append(media(slide, by_idx[idx], item, plan))
-        require(p['notes'].strip() and p['notes'].strip() != p['claim'].strip(), f'page {n}: add speaker guidance')
+        inherited = '_original_notes_text' in p
+        if inherited:
+            require(p['notes'] == p['_original_notes_text'], f'page {n}: source notes changed during mapping')
+        else:
+            require(p['notes'].strip() and p['notes'].strip() != p['claim'].strip(), f'page {n}: add speaker guidance')
         tf = slide.notes_slide.notes_text_frame
         require(tf is not None, 'notes master lacks body placeholder')
-        tf.text = p['notes'] + '\n' + ' · '.join(p['refs']) + f"\n{p['sec']} s"
-        pages.append(dict(p, page=n, assets=assets, used=sorted(used),
+        tf.text = p['notes'] if inherited else p['notes'] + '\n' + ' · '.join(p['refs']) + f"\n{p['sec']} s"
+        public_page = {k: v for k, v in p.items() if k != '_original_notes_text'}
+        pages.append(dict(public_page, page=n, assets=assets, used=sorted(used),
+                          notes_mode='preserve' if inherited else 'compose',
                           expected_layout=str(layout.part.partname), expected_master=str(layout.slide_master.part.partname)))
     require(not Path(out).exists(), 'use a fresh PPTX path per revision')
     prs.save(str(out))
@@ -259,6 +265,8 @@ def build(plan, out):
         require(set(expected['used']) <= {b.get('idx') for b in s['shapes']}, 'lost placeholder')
         require(expected['notes'] in s['notes'] and any(b.get('text') == expected['claim'] for b in s['shapes']),
                 'title/notes lost on save')
+        if expected['notes_mode'] == 'preserve':
+            require(expected['notes'] == s['notes'], f"page {expected['page']}: source notes did not round-trip exactly")
     before = protected(package(template))
     after = protected(package(out))
     changed = sorted(n for n, digest in before.items() if digest != after.get(n))
