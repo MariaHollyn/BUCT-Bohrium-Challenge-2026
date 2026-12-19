@@ -1,0 +1,8 @@
+{
+  "case_id":"demo-time",
+  "output_contract":{"type":"object","additionalProperties":false,"properties":{
+    "source_count":{"type":"integer"},"counts":{"type":"object","properties":{"kept":"integer","held":"integer","dropped":"integer"}},
+    "clean_path":"path","report_path":"path","issues_path":"path","sources":{"type":"array","items":"string"},
+    "status":"string","uncertainty":"string"
+  }}
+}

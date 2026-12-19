@@ -1,0 +1,10 @@
+{
+  "case_id":"demo-time", "sources":[{"id":"T1","path":"source.csv"}],
+  "key":["group"], "dedup":"collapse", "evidence":"示例工单 1：组码大写后等价留首、冲突全隔离",
+  "fields":{
+    "group":{"kind":"text","normalize":["strip","upper"],"evidence":"示例工单 1"},
+    "value":{"kind":"number","metric":"duration","unit_column":"unit","evidence":"示例工单 2"},
+    "unit":{"kind":"unit","evidence":"示例工单 2"}
+  },
+  "profiles":{"duration":{"unit":"s","factors":{"s":"1","ms":"0.001"},"low":"0","high":"20","tokens":{"ND":"not_detected"},"censor":true,"evidence":"示例工单 2：0 至 20 秒，ND 未检出，保留界限"}}
+}

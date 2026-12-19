@@ -1,0 +1,7 @@
+{
+  "source_count":{"$quality":["input","rows"]},
+  "counts":{"kept":{"$quality":["kept","rows"]},"held":{"$quality":["hold","rows"]},"dropped":{"$quality":["drop","rows"]}},
+  "clean_path":{"$file":"audit/clean.csv"},"report_path":{"$file":"report.md"},"issues_path":{"$file":"problems.csv"},
+  "sources":["T1: synthetic example"],"status":{"$quality":["status"]},
+  "uncertainty":"按原始单元格和工单复核所有待核项及冲突组，不能用空值参与点估计。"
+}
