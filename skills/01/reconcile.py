@@ -27,6 +27,8 @@ def reconcile_clean(source,out):
     check(not set(dec)-{'keep','review','linked_duplicate'},'unknown decision')
     check(len(clean)==dec['keep']==q['n_clean'] and len(review)==dec['review'],'output partition mismatch')
     clusters=defaultdict(list);by_metric=defaultdict(Counter);col_edits=Counter();used=set();linked=[];without_key=[]
+    from clean import compile_units,norm,numeric_lexeme
+    factors=compile_units(plan['rules'])
     value=plan['value'];unit=plan['unit'];metric=plan['metric']
     for original,event in zip(raw,events):
         n=event['record_no'];kind=event['decision'];before=event['before'];key=tuple(event.get('key',[]))
@@ -40,6 +42,9 @@ def reconcile_clean(source,out):
         after=event['after'];check(bool(key) and key==tuple(after[k] for k in plan['keys']),'invalid key')
         rule=plan['rules'][after[metric]];check(rule['target']==after[unit],'incorrect unit')
         cv=event['conversion'];from decimal import localcontext
+        original_number,problem=numeric_lexeme(before[value],rule)
+        check(not problem and number(cv['as_read'])==original_number,'source number differs')
+        check(factors[after[metric]].get(norm(before[unit]))==(number(cv['multiplier']),number(cv['offset'])),'conversion differs from plan')
         with localcontext() as ctx:
             ctx.prec=100
             expected=number(cv['as_read'])*number(cv['multiplier'])+number(cv['offset'])

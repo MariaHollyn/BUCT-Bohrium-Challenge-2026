@@ -50,7 +50,7 @@ def render(data,p,out):
             a=i+.5+((r['record_no']*.61803398875)%1-.5)*.45 if kind=='strip' else r['x'];x=xp(a);y=yp(r['y'])
             marker(i,x,y,f'id="r{r["record_no"]}"');points.append(dict(r,px=x,py=y,color=colors[i],shape=i))
     svg.append('</svg>');(out/'figure.svg').write_text('\n'.join(svg),encoding='utf-8');table(out,'points.csv',list(points[0]),points)
-    write(out,'scale.json',dict(kind=kind,linear=True,x=[left,right],y=[low,high],pixel_box=[gx,gy,gw,gh],counts=counts,coincident_marks=len(points)-len({(r['px'],r['py']) for r in points})))
+    write(out,'scale.json',dict(kind=kind,linear=True,x=[left,right],y=[low,high],pixel_box=[gx,gy,gw,gh],display_groups=groups,counts=counts,coincident_marks=len(points)-len({(r['px'],r['py']) for r in points})))
     caption=f'{title}. {kind}; x: {xname}; y: {yname}. Each mark is one included record. '+('; '.join(f'{g}: n={counts[g]}' for g in groups))+'. '+{'strip':'Horizontal displacement for visibility only.','line':'Lines connect observations in ascending x within group.','scatter':'Coincident marks may overlap.'}[kind]+' No fitted relationship or uncertainty interval implied.'
     (out/'caption.txt').write_text(caption+'\n',encoding='utf-8')
 

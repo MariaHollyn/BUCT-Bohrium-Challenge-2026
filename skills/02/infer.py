@@ -38,6 +38,13 @@ def analyze(data,p):
     import scipy
     from scipy import stats
     res['scipy']=scipy.__version__
+    res['alpha']=alpha
+    if p.get('mean_ci') is True:
+        for label,values in buckets.items():
+            n=len(values);se=st.stdev(values)/math.sqrt(n) if n>=2 else None
+            center=st.mean(values);span=float(stats.t.isf(alpha/2,n-1))*se if se else None
+            res['by_group'][label].update(mean_se=se,mean_ci=[center-span,center+span] if span is not None else None,
+                mean_ci_note='pointwise Student interval for independent observations' if span is not None else 'unavailable: n<2 or constant data')
     if method in ('welch','anova','kruskal'):
         if len(buckets)<2 or min(map(len,buckets.values()))<2:raise ValueError('need two or more groups with n>=2')
         res['diagnostics']={k:{'shapiro_p':float(stats.shapiro(a).pvalue) if 3<=len(a)<=5000 and len(set(a))>1 else None} for k,a in buckets.items()}
@@ -81,8 +88,61 @@ def analyze(data,p):
             t=(stats.pearsonr if method=='pearson' else stats.spearmanr)(a,b)
             res.update(r=float(t[0]),p_two_sided=float(t[1]),n_pairs=len(a),scope='pooled association, not causality')
             if method=='pearson' and len(a)>3 and hasattr(t,'confidence_interval'):res.update(ci=list(map(float,t.confidence_interval(1-alpha))),confidence=1-alpha)
+            if len(buckets)>1:
+                strata={};opposed=[]
+                for label in buckets:
+                    members=[v for v in data if v['group']==label]
+                    xs=[v['x'] for v in members];ys=[v['y'] for v in members]
+                    row={'n':len(members),'r':None,'evidence_records':[v['record_no'] for v in members]}
+                    if len(xs)<3 or min(len(set(xs)),len(set(ys)))<2:
+                        row['reason']='n<3 or no variation'
+                    else:
+                        coef=float((stats.pearsonr if method=='pearson' else stats.spearmanr)(xs,ys)[0])
+                        if math.isfinite(coef):
+                            row['r']=coef
+                            if coef*res['r']<0:opposed.append(label)
+                        else:row['reason']='nonfinite estimate'
+                    strata[label]=row
+                res.update(within_group_association=strata,opposite_sign_groups=opposed,
+                    grouping_note='Descriptive stratified check, no stratum-level tests. Sign differences are a sensitivity flag, not evidence of a causal mechanism.')
     else: raise ValueError('unsupported method; write a task-specific extension, do not substitute a different test')
     return res
 
+def interpretation(s,p,data):
+    def f(x):return '未估计' if x is None else format(x,'.7g')
+    def bounds(v):return '未估计' if v is None else '['+f(v[0])+', '+f(v[1])+']'
+    def prob(v):return '数值下溢，非精确零' if v==0 else f(v)
+    method=s['method'];unit=s.get('unit') or '单位未指定';alpha=s.get('alpha',.05)
+    lines=['# '+str(p['y'])+'：统计结果与解释','',f'分析记录 {len(data)} 条；方法 {method}；响应单位 {unit}。',
+           '设计：'+str(p.get('design') or '仅描述，不作总体推断。'),'样本量为进入本次计算的记录数；分母与排除见 flow.json。','']
+    for name,row in s['by_group'].items():
+        note=f"- {name}：n={row['n']}，均值 {f(row['mean'])}，样本标准差 {f(row['sd'])}，中位数 {f(row['median'])}，四分位区间 {bounds([row['q25'],row['q75']])}。"
+        if 'mean_ci' in row:note+=f" 均值的 {(1-alpha)*100:g}% 逐组 t 区间 {bounds(row['mean_ci'])}。"
+        lines.append(note)
+    lines+=['','## 估计与边界','']
+    if method in ('paired','welch'):
+        for row in s.get('contrasts',[s]):
+            which=str(row['left'])+' − '+str(row['right']) if method=='welch' else str(p['x'])+' − '+str(p['y'])
+            msg=f"{which}：均差 {f(row['difference'])} {unit}。"
+            if 'pointwise_ci' not in row:lines.append(msg+' 标准误为零，无法给出常规 t 推断。');continue
+            ci=row['pointwise_ci'];direction='区间跨越或触及零，不能证明无差异' if ci[0]<=0<=ci[1] else ('区间全为正' if ci[0]>0 else '区间全为负')
+            msg+=f" {(1-alpha)*100:g}% 逐对区间 {bounds(ci)} {unit}，{direction}；t={f(row['t'])}，df={f(row['df'])}，双侧 p={prob(row['p_two_sided'])}。"
+            if method=='welch':msg+=f" Holm p={prob(row['holm_p'])}；合并尺度 Hedges g={f(row['hedges_g_pooled'])}。"
+            else:msg+=' 配对 dz='+f(row['paired_dz'])+'。'
+            lines.append(msg)
+        lines.append('区间针对原量纲的均差，不是个体范围。多组比较按预设检验族解释校正 p，区间未做同时覆盖调整。')
+    elif method in ('pearson','spearman'):
+        lines.append(f"合并相关系数 {f(s['r'])}，双侧 p={prob(s['p_two_sided'])}。"+(f" {(1-alpha)*100:g}% 区间 {bounds(s['ci'])}。" if 'ci' in s else ''))
+        for g,v in s.get('within_group_association',{}).items():lines.append(f"- {g}，组内 n={v['n']}，相关系数 {f(v['r'])}。"+(' 样本不足或常量。' if v['r'] is None else ''))
+        if s.get('opposite_sign_groups'):lines.append('组内与总体方向不一致：'+'、'.join(s['opposite_sign_groups'])+'。请检查分层构成，不能把总体趋势直接推广到组内。')
+        lines.append('组内计算是描述性核查，不构成额外显著性检验。相关不能解释为因果。')
+        if method=='spearman':lines.append('秩相关 p 为渐近近似；小样本或大量并列值需按设计另核对置换分布。')
+    elif method=='anova':lines.append(f"F{tuple(s['df'])}={f(s['F'])}，p={prob(s['p'])}，η²={f(s['eta_squared'])}；总体检验不定位具体组对。")
+    elif method=='kruskal':lines.append(f"H={f(s['H'])}，df={s['df']}，p={prob(s['p'])}。比较的是秩分布，不能无条件解释为中位数差。")
+    else:lines.append('描述性统计未检验组间差异。')
+    lines+=['','来源：used.csv 与 statistics.json；异常标记不等于自动剔除。实际重要性应按事先约定的领域阈值评估。']
+    return '\n'.join(lines)+'\n'
+
 if __name__=='__main__':
-    p,c,r,o=begin();data=extract(c,r,p,o);write(o,'statistics.json',analyze(data,p))
+    p,c,r,o=begin();data=extract(c,r,p,o);result=analyze(data,p);write(o,'statistics.json',result)
+    (o/'interpretation.md').write_text(interpretation(result,p,data),encoding='utf8')
