@@ -1,0 +1,12 @@
+sample,batch,signal
+a1,A,10
+a2,A,12
+a3,A,14
+a4,A,12
+a5,A,52
+b1,B,-2
+b2,B,4
+b3,B,NA
+b4,B,?
+b2,B,4
+c1,,7
