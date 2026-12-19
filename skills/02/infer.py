@@ -46,6 +46,12 @@ def analyze(data,p):
         if method=='welch':
             pairs=[]
             for g,h in combinations(buckets,2):pairs.append(dict(left=g,right=h,**compare(buckets[g],buckets[h],alpha)))
+            for row in pairs:
+                xg,yg=buckets[row['left']],buckets[row['right']]
+                nx,ny=len(xg),len(yg);nu=nx+ny-2
+                pooled=math.sqrt(((nx-1)*st.variance(xg)+(ny-1)*st.variance(yg))/nu)
+                correction=math.exp(math.lgamma(nu/2)-.5*math.log(nu/2)-math.lgamma((nu-1)/2))
+                row.update(n_left=nx,n_right=ny,hedges_g_pooled=correction*row['difference']/pooled if pooled else None)
             valid=[a for a in pairs if 'p_two_sided' in a];adj=0
             for i,a in enumerate(sorted(valid,key=lambda r:r['p_two_sided'])):
                 adj=max(adj,(len(pairs)-i)*a['p_two_sided']);a['holm_p']=min(adj,1.)
@@ -58,8 +64,18 @@ def analyze(data,p):
         else:
             test=stats.kruskal(*buckets.values());res.update(H=float(test.statistic),df=len(buckets)-1,p=float(test.pvalue),scope='rank distributions; not necessarily medians')
     elif method in ('paired','pearson','spearman'):
+        if not p.get('x') or p['x']==p['y']:raise ValueError('two distinct fields required')
+        if method=='paired':
+            ux,uy=(str(p.get(k) or '').strip() for k in ('x_unit','unit'))
+            if ux!=uy:raise ValueError('paired units differ or one is unspecified; convert before subtracting')
+            if not ux and not p.get('verified_same_scale'):raise ValueError('paired scale not verified')
         a,b=([r[k] for r in data] for k in ('x','y'))
-        if method=='paired':res.update(direction='x minus y, one verified matched pair per row',**compare(a,b,alpha,True))
+        if method=='paired':
+            delta=[u-v for u,v in zip(a,b)]
+            result=compare(a,b,alpha,True);sd=st.stdev(delta)
+            res.update(direction='x minus y within rows; verify subject alignment',n_pairs=len(a),
+                paired_dz=st.mean(delta)/sd if sd else None,
+                difference_summary=summary(delta),diagnostics={'difference_shapiro_p':float(stats.shapiro(delta).pvalue) if sd and 3<=len(delta)<=5000 else None},**result)
         else:
             if len(a)<3 or min(len(set(a)),len(set(b)))<2:raise ValueError('too few pairs or constant variable')
             t=(stats.pearsonr if method=='pearson' else stats.spearmanr)(a,b)

@@ -32,3 +32,9 @@ python -B "$K/infer.py" "$K/example.csv" "$K/example.json" /app/work/demo-02
 ```
 
 示意输出：statistics.json 中 A 组 n=3、均值 3 mV。
+
+## 报告统计量的口径
+
+配对分析明确填写 x_unit 和 unit，二者应一致；仅在已核准同尺度无量纲数据时使用 verified_same_scale=true。核验同一对象的两次读数确实匹配。对照 difference_summary 和差值分布诊断，报告均差、原量纲区间、配对数以及 paired_dz（均差除以样本差值标准差）。零方差时不把缺少推断结果写成 p=0。
+
+Welch 对比以左减右的原量纲差及区间为主。hedges_g_pooled 使用合并样本标准差及精确小样本修正，只作补充；异方差明显时讨论合并尺度是否合适。区间是逐对原量纲均差区间，不能当成标准化效应区间或同时覆盖区间。未校正 p 与 Holm 校正值分列。

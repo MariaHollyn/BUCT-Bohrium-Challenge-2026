@@ -31,10 +31,18 @@ def render(data,p,out):
     def marker(i,x,y,tag=''):
         svg.append(f'<g transform="translate({x:.5f} {y:.5f})" fill="{colors[i]}" opacity="0.8" {tag}>{marks[i]}</g>')
     text(gx,37,title,'start','font-size="22" font-weight="bold"')
+    def ticks(a,b):
+        vals=[a+(b-a)*j/5 for j in range(6)]
+        if len(set(vals))<6:raise ValueError('axis precision exhausted; rescale from source decimals')
+        for digits in range(5,18):
+            strings=[format(v,'.'+str(digits)+'g') for v in vals]
+            if len(set(strings))==len(vals):return strings
+        raise ValueError('cannot label axis uniquely')
+    yt=ticks(low,high);xt=ticks(left,right)
     for j in range(6):
-        v=low+(high-low)*j/5;py=yp(v);svg.append(f'<path d="M{gx} {py}h{gw}" stroke="#DCE4E9"/>');text(gx-10,py+5,f'{v:.5g}','end')
+        v=low+(high-low)*j/5;py=yp(v);svg.append(f'<path d="M{gx} {py}h{gw}" stroke="#DCE4E9"/>');text(gx-10,py+5,yt[j],'end')
         if kind!='strip':
-            v=left+(right-left)*j/5;text(xp(v),gy+gh+26,f'{v:.5g}')
+            v=left+(right-left)*j/5;text(xp(v),gy+gh+26,xt[j])
     svg.append(f'<path d="M{gx} {gy}v{gh}h{gw}" fill="none" stroke="#33465B"/>')
     text(0,0,yname,extra='transform="translate(22 300) rotate(-90)"');text(gx+gw/2,594,xname)
     points=[];counts=Counter(r['group'] for r in data)
@@ -49,9 +57,23 @@ def render(data,p,out):
         for r in subset:
             a=i+.5+((r['record_no']*.61803398875)%1-.5)*.45 if kind=='strip' else r['x'];x=xp(a);y=yp(r['y'])
             marker(i,x,y,f'id="r{r["record_no"]}"');points.append(dict(r,px=x,py=y,color=colors[i],shape=i))
+    stacks={}
+    for row in points:
+        key=(row['px'],row['py']);stacks.setdefault(key,[]).append(row)
+    clusters=[]
+    for (cx,cy),rows in stacks.items():
+        if len(rows)<2:continue
+        desc=', '.join(str(a['record_no'])+':'+a['group'] for a in rows)
+        svg.append(f'<circle cx="{cx:.5f}" cy="{cy:.5f}" r="7" fill="none" stroke="#233547" stroke-width="1.1"><title>{escape(desc)}</title></circle>')
+        clusters.append(dict(px=cx,py=cy,records=[a['record_no'] for a in rows],groups=dict(Counter(a['group'] for a in rows))))
+    write(out,'coincident.json',clusters)
+    if clusters:
+        text(774,425,'Rings: shared position','start','font-size="14"')
+        text(774,446,str(len(clusters))+' shared locations','start','font-size="14"')
     svg.append('</svg>');(out/'figure.svg').write_text('\n'.join(svg),encoding='utf-8');table(out,'points.csv',list(points[0]),points)
     write(out,'scale.json',dict(kind=kind,linear=True,x=[left,right],y=[low,high],pixel_box=[gx,gy,gw,gh],counts=counts,coincident_marks=len(points)-len({(r['px'],r['py']) for r in points})))
     caption=f'{title}. {kind}; x: {xname}; y: {yname}. Each mark is one included record. '+('; '.join(f'{g}: n={counts[g]}' for g in groups))+'. '+{'strip':'Horizontal displacement for visibility only.','line':'Lines connect observations in ascending x within group.','scatter':'Coincident marks may overlap.'}[kind]+' No fitted relationship or uncertainty interval implied.'
+    if clusters:caption+=' Rings denote shared coordinates, not significance. See coincident.json for record ids and counts by group.'
     (out/'caption.txt').write_text(caption+'\n',encoding='utf-8')
 
 if __name__=='__main__':

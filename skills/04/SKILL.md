@@ -33,3 +33,7 @@ python -B "$K/pipeline.py" "$K/example.csv" "$K/example.json" /app/work/demo-04
 ```
 
 示意输出：report.md 两组各三条，checkpoints.json 核对五个阶段。
+
+## 交付前的独立检查
+
+pipeline.py 会重读 used.csv 与 flow.json，检查纳入加排除恰好覆盖输入记录，再从表中复算分组 n、均值、中位数、极值与可定义的样本标准差，并实际解析 SVG 中的记录 ID。检查范围见 audit.json。要对工作副本复测，导入 pipeline.audit_disk 并传入 pathlib.Path 指向运行目录。不要用复核函数生成数字来替换不一致的来源。查明差异后从输入重跑，并对方法、置信区间、物理单位和引用另做核查。
