@@ -1,0 +1,14 @@
+{
+  "journal": "Example Energy Letters",
+  "file_name": "Fig2.tif",
+  "format": "TIFF",
+  "width_mm": 89,
+  "max_height_mm": 240,
+  "dpi": 300,
+  "color_mode": "RGB",
+  "compression": "LZW",
+  "transparency_allowed": false,
+  "fonts": null,
+  "min_line_width_pt": null,
+  "max_file_size_mb": 5
+}
