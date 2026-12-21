@@ -1,0 +1,16 @@
+{
+  "case_id": "DEMO-CLEAN-01",
+  "workorder": "Clean the published aggregate water-chemistry transcription table according to data-dictionary.md: unify concentration to mg/L, separate true 0 from missing/-999/ND/<LOD without imputation, consolidate case/space near-duplicate sample_id keeping the most complete row, and flag pH values outside [0, 14] without silent deletion.",
+  "output_contract": {
+    "required": ["case_id", "status", "cleaned_tables", "quality_summary", "sources", "uncertainties", "artifacts"],
+    "properties": {
+      "case_id": {"type": "string"},
+      "status": {"type": "string", "enum": ["answered", "partial", "failed"]},
+      "cleaned_tables": {"type": "array"},
+      "quality_summary": {"type": "object"},
+      "sources": {"type": "array"},
+      "uncertainties": {"type": "array"},
+      "artifacts": {"type": "array"}
+    }
+  }
+}

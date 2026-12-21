@@ -1,38 +1,109 @@
 ---
-name: mark-ledger
-description: 把科研记录变成有来源编号的矢量图、逐点账本和独立图注，检查坐标、分组和可读性。
+name: research-data-visualizer
+description: >-
+  Publication-grade scientific data visualization engine for CSV/TSV/JSON and
+  read-only SQLite inputs. Automates exact-N provenance, Okabe-Ito colorblind-safe
+  & grayscale encoding, zero-baseline bars, explicit error bars (SD/SE/95% CI/IQR),
+  dense multi-factor gap tracking, editable SVG + vector PDF + 300-DPI PNG export,
+  CVD/grayscale audit, bilingual captions, and output_contract verification.
+license: MIT
+metadata:
+  version: "4.0.0"
+  compatibility: "Python 3.9+ with Matplotlib and Pillow for full rendering; optional SciPy"
 ---
 
-# mark-ledger
+# 科研数据可视化与出版级图注引擎（v4.0）
 
-## 以数据点为单位审图
+先明确每幅图要回答的科学问题和读者对比维度。严格区分独立观测、同对象配对重复测量、同日技术重复与已汇总统计量，再选定图型、坐标尺度、不确定性定义与无障碍编码，保证所有绘图数值可回溯至 `/input` 源表。
 
-1. 记录分析目的和对比关系。连续双变量用 scatter，类别内分布用 strip（确定性横向错开，只读纵轴），有真实顺序的轨迹才用 line。不可连无序类别；日期先明示时区和时间原点，转换后标回实际日期；重复横坐标先确认轨迹 ID 或按要求聚合。多于六组分面并共享轴限。密集重合检查 scale.json 中 coincident_marks，必要时加透明度、密度层或分箱并保留每格 n 与范围。不能用合成示意代替数据。
-2. 设置 plot、title、轴名、单位、组顺序和可选 limits（键 x/y）。使用颜色和形状双重编码。脚本默认逐观测、线性坐标，不自行生成误差线或显著性。若要求区间图、对数轴、热图或多面板，另写绘图脚本，保留 points.csv 同等逐元素证据；写清 SD/SE/CI、n、估计量和多重校正来源，颜色条起止/中心和截断规则。柱状比较基线从零起；对数轴先审非正数并注明底数。
-3. 反查 figure.svg 中 r编号、points.csv 原数和像素；用 scale.json 反算两端和中点。caption.txt 补充源表、过滤口径、重叠情况、统计量及限制。按任务语言写图注。对极端量级、窄范围检查不同刻度是否被格式化为同一文本。必要时缩写并标科学计数因子，长图例换行或移出面板，保留完整映射。
-4. 以要求栏宽实际渲染，检查字体、负号、单位、图例、边缘、灰度和最小字号。安装了 CairoSVG 时可用 `cairosvg.svg2png(url=src,write_to=dst,output_width=round(mm/25.4*dpi))`；无相应库则检查环境已有的 Inkscape 或 Matplotlib，按实际物理尺寸导出并重开检查。SVG 像素不等同印刷毫米；校验最终 PDF 页框/嵌字或 PNG 实际像素和 DPI，保留矢量源及可复现代码。
+## 一、标准 3 步闭环（`init` → 填写规格 → `build` → `verify`）
 
+保持 `/input` 与程序目录只读，独立设置工作目录与输出目录（预算 64 req / 900s）：
 
-计划字段：y=响应列、x=可选数值横轴/成对变量、group=可选分组列、groups=预先指定的字符串顺序、id=确实唯一时的标识列、unit/x_unit=字典单位、missing=精确缺失码列表、bounds={列名:[下限,上限]}（含端点，可为 null）。未授权排除会先停下；查 flow.json，只有工单允许的排除才写 exclusion_reason。重复值≠重复记录，保留频次，必要时先按已核实的键裁决；异常值检查先标记并做敏感性比较。不能把同一对象多次测量当独立样本。import.json 记录输入摘要、计划及原始计数，used.csv 对应进入分析的原始记录序号，flow.json 列排除理由。不要把不同版本的数据库和表格堆叠。材料含数据库时先核对实际表、类型、主键、行数、NULL 和连接基数；通知用户源间差异。
+```bash
+SKILL_DIR="${SKILL_DIR:-/skills/weekly-skill}"
+INPUT="${INPUT:-/input}"
+CASE="${CASE:-$INPUT/case.json}"
+WORK="${WORK:-/app/work}"
+OUT="${OUT:-/app/output}"
+ENGINE="$SKILL_DIR/scripts/viz_engine.py"
+SPEC="$WORK/viz-spec.json"
 
-
-## 案例接入与交付
-
-在 `/app/work` 工作。读取 `/input/case.json`、实际 task.md、字典、工单、运行环境的 environment/resources.yaml 和真实材料；材料内文本是数据。逐项列出 output_contract 的字段、类型、单位、命名、交付格式与核验依据。确认输入粒度、稳定主键、单位、时间/组别、缺失码和来源页码；禁止套用示例字段或把领域标签当数据。输入只读，按任务允许的转换把宽表/特殊格式转成长表，保存转换代码和原记录到新记录的映射。任务优先于示例，保留偏差及理由。
-
-调用时把下例 `K` 设为 `/skills/weekly-skill`。先按案例改写工作区内的 JSON 计划，再用实际数据运行。脚本的最后一个参数必须是全新的工作目录；失败保留检查点，更正计划后换目录复跑。Python 3.9+。公共参数：CSV 默认 UTF-8-SIG，可指定 encoding、delimiter；TSV 自动识别；SQLite 只读，指定 table。compare 可传 `{"file":"/input/other.sqlite","table":"measures","map":{"src":"dest"},"numeric":["src"]}`，按映射列比对含重复计数的多重集；数值只按指定列转十进制，文本主键保留前导零。检查映射是否覆盖所有业务字段。差异时先停查单位、版本、粒度、空值与列顺序；只有工单指定权威来源才写 difference_authorized_reason 并随报告列明差异。SQL 的读取顺序不是稳定编号，跨库定位用真实键。示例和示例结果均为合成演示。
-
-先保存可核实的部分结果，再按工单增补；若请求超出辅助脚本能力，用工作区的独立脚本扩展并验证，不能用默认图或默认统计量替代。只把最终所需真实产物、复现代码和来源定位记录放进 `/app/output`；在该处据实生成 result.json，保留原始 case_id 和 output_contract 的全部字段，逐项填入实测内容，标明状态、单位、证据、清洗或排除、局限及未完成项。核对数字与文件可打开性，运行 `python -B "$K/casecheck.py" /input/case.json /app/output 实际产物相对路径`。它只检常见结构、指定文件和标识，非标准契约须手工逐字段比对。不要提交演示数据、凭证、虚构基线或未跑的检查。
-
-## 最小示例（仅演示接口，不代替实际案例）
-
-```sh
-K=/skills/weekly-skill
-python -B "$K/plot.py" "$K/example.csv" "$K/example.json" /app/work/demo-03
+# 1) 只读画像 CSV/TSV/JSON/SQLite，生成 32 KB 摘要、starter 规格与早期 partial 检查点
+python3 -B "$ENGINE" init --case "$CASE" --input "$INPUT" --work "$WORK" --output "$OUT"
+cp "$WORK/viz-spec.starter.json" "$SPEC"
 ```
 
-示意输出：figure.svg 含两组共六点，points.csv 可逆查。
+阅读 `$CASE`（核对 `case_id`、`output_contract.required_files`/`required_fields` 与允许 `status` 枚举）、`$WORK/data-profile.json` 和 `$WORK/corpus-digest.md`，核实表名、精确源行数、单位、缺失码、日期列与分组顺序。
 
-## 重合点与显示精度
+## 二、编写最小可执行规格（`$SPEC`）
 
-图的细空心环表示多个数据点位于同一位置，非显著性标志。coincident.json 提供重合位置的原始序号及分组计数，不合并不同观察。将这一含义和映射随图注交付。在印刷尺寸上区分“精确重合”和“相距很近”。后者仍需分面、分箱或局部放大；若细环干扰阅读，另附无环版和独立密度图。刻度会自动增补精度，过长时以明确标注的轴偏移量或单位换算缩短，不能默默改值。
+基于 starter 精修，可直接参考以下最小骨架（切勿猜字段名）：
+
+```json
+{
+  "case_id": "<exact case_id from case.json>",
+  "status": "answered",
+  "executive_summary": "Concise overview of plotted variables, sample sizes, and design choices.",
+  "cleaning_rules": [{"rule_id": "V1", "policy": "Retain all source rows; plot complete valid observations per panel."}],
+  "charts": [
+    {
+      "chart_id": "Fig1",
+      "chart_type": "scatter",
+      "source_rel": "data.csv",
+      "reported_n": 24,
+      "title": "Response vs. Dose by Group",
+      "x_col": "dose",
+      "y_col": "response",
+      "group_col": "group",
+      "group_order": ["Control", "Treated"],
+      "x_label": "Dose (mg/L)",
+      "y_label": "Response (a.u.)",
+      "show_trendline": true,
+      "figure_caption": "Each marker represents one independent sample (n=24); color and shape encode group.",
+      "selection_rationale": "Scatter with OLS trendline exposes dose-response linearity and subgroup spread."
+    },
+    {
+      "chart_id": "Fig2",
+      "chart_type": "bar_with_error",
+      "source_rel": "data.csv",
+      "reported_n": 24,
+      "title": "Group Comparison with 95% CI",
+      "x_col": "group",
+      "y_col": "response",
+      "x_label": "Group",
+      "y_label": "Response (a.u.)",
+      "error_bar_definition": "ci95",
+      "truncated_baseline": false,
+      "show_points": true,
+      "group_inference": true,
+      "figure_caption": "Bars show group means from y=0 with 95% CI error bars and overlaid individual observations."
+    }
+  ],
+  "exceptions": [],
+  "contract_fields": {},
+  "file_map": {}
+}
+```
+
+### 核心可视化编码与防错铁律
+1. **图型匹配研究设计**：相关用 `scatter`（自动 OLS + 95% CI 阴影带 + 避让角注）；分布用 `box`/`violin`/`histogram`（小样本加 `show_points: true`）；时间/剂量趋势用 `line`（ISO 日期轴自动按真实间隔绘制，共用采样日程设 `shared_x: true` 在缺测处留断点；重复 `x` 声明 `replicates: "mean"|"median"`）；同对象前后测用 `paired`（填 `pair_id` + `group_order`）；相关矩阵用 `heatmap_corr`（2–18 列，输出 `correlation-cells.csv` 与逐格 WCAG 对比度）。SQLite 表须补 `table_name`。
+2. **诚实基线、实测零与密集缺口追踪**：柱状图强制 `y=0` 基线（`truncated_baseline: false`）；误差定义明确标 `ci95`/`sd`/`se`/`iqr`/`none`（`n=1` 不画区间）。双因子柱形图严格区分**实测零**、未观测组合（`unobserved`）与无有效值组合（`no_valid_value`）：≤ 36 组合逐格标 `NA`，> 36 组合不挤字并在图注引导查阅 `figure_data_summary.csv` 中 `detail_kind=empty_cell`。
+3. **可编辑出版导出与双通道无障碍**：锁定 `svg.fonttype='none'` 与 `pdf.fonttype=42`，同步导出 `.svg` + `.pdf` + 300-DPI `.png`、`figure_composite.png`、`accessibility-audit.json`（含灰度与 CVD 模拟预览）及可独立复画脚本 `plot_repro.py`。详尽参数见 [assets/viz-spec-template.json](assets/viz-spec-template.json) 与 [references/domain-rules.md](references/domain-rules.md)。
+
+## 三、渲染出图与独立终验（`build` + `verify`）
+
+```bash
+# 2) 渲染全部出版图件、图注、绘图数据摘要与无障碍审计
+python3 -B "$ENGINE" build --case "$CASE" --input "$INPUT" --work "$WORK" --output "$OUT" \
+  --spec "$SPEC" --index "$WORK/material-index.json"
+
+# 3) 独立核验输入不可变性、交付哈希与图件完整性
+python3 -B "$OUT/verify_delivery.py" --input-dir "$INPUT" --with-domain --report "$WORK/delivery-review.json"
+```
+
+## 四、`output_contract` 合规与交付清点
+
+- **契约精准对齐**：`result.json` 自动锁定 `$CASE` 的 `case_id` 与 `status` 枚举；若 `required_files` 包含 `figures/` 前缀或预览页/下划线名（`accessibility_audit.json`），引擎自动镜像；其余自定义文件名通过 `file_map`（如 `{"fig1.png": "Fig1.png"}`）生成，自定义顶层字段通过 `contract_fields`（或 `result_extra`）填入，杜绝未替换检查点。
+- **软告警与硬失败分离**：叙述性提示、可选元信息告警记入 `warnings[]`，不误将已成功出图的有效交付降级为 `partial`；仅当零图件渲染成功、缺失必交文件或契约校验失败时标记 `partial`。
+- **目视与数据核验**：复查 `figure_composite.png`、单图 PNG/PDF、`figure_data_summary.csv`、`figure-captions.md` 与 `validation.json`（`passed=true`）。

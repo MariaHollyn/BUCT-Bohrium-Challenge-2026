@@ -1,0 +1,49 @@
+{
+  "case_id": "DEMO_DATA_VIZ_SYNTHETIC_01",
+  "executive_summary": "Ten synthetic mixes measured at 28 days. Water and cement content both vary across mixes.",
+  "charts": [
+    {
+      "chart_id": "A",
+      "chart_type": "scatter",
+      "source_rel": "concrete_demo.csv",
+      "reported_n": 10,
+      "title": "Strength across cement contents",
+      "x_col": "cement_kg_m3",
+      "y_col": "strength_mpa",
+      "x_label": "Cement content (kg/m³)",
+      "y_label": "Compressive strength (MPa)",
+      "figure_caption": "Each point represents one mix at 28 days. Marker shape and color identify the water group.",
+      "group_col": "mix_group",
+      "group_order": [
+        "low_water",
+        "high_water"
+      ]
+    },
+    {
+      "chart_id": "B",
+      "chart_type": "box",
+      "source_rel": "concrete_demo.csv",
+      "reported_n": 10,
+      "title": "Variation within each water group",
+      "x_col": "mix_group",
+      "y_col": "strength_mpa",
+      "x_label": "Water group",
+      "y_label": "Compressive strength (MPa)",
+      "figure_caption": "Boxes span the first and third quartiles. The center line marks the median. Each group contains five mixes.",
+      "show_points": true,
+      "group_inference": false,
+      "group_order": [
+        "low_water",
+        "high_water"
+      ]
+    }
+  ],
+  "cleaning_rules": [
+    {
+      "rule_id": "V1",
+      "policy": "Retain each mix. Use complete observations within each panel."
+    }
+  ],
+  "exceptions": [],
+  "contract_fields": {}
+}

@@ -1,43 +1,92 @@
 ---
-name: cohort-replay
-description: 从 CSV 或 SQLite 执行可复核的科研分析，衔接来源比对、纳入条件、统计、可视化与报告，失败保留检查点。
+name: multistep-scientific-data-analysis
+description: >-
+  Reproducible 5-stage scientific data analysis orchestrator for CSV/TSV/JSON
+  and read-only SQLite inputs. Chains immutable ingestion & row-level SQLite
+  reconciliation, auditable cleaning/join/derived-column ledgers, dual-track
+  parametric & non-parametric statistics with Holm correction & IQR sensitivity,
+  publication SVG/PNG/PDF charts, single-source {{metric_key}} report backfill,
+  and output_contract delivery verification.
+license: MIT
+metadata:
+  version: "4.1.3"
+  compatibility: "Python 3.9+ standard library with sqlite3; optional SciPy, NumPy and Matplotlib"
 ---
 
-# cohort-replay
+# 多步骤科研数据分析 5 阶段编排引擎（v4.1.3）
 
-## 一份队列、五个步骤
+先读工单、数据字典和交付契约，明确主表粒度、辅助表联接键、独立子表问题与只读 SQL 对账口径。按 **清洗 → 联表 → 派生与统计 → 出版出图 → 单源回填与统一契约终验** 五阶段顺序编排，确保报告中每一个数字均来自 `metrics-registry.json`，杜绝手抄漂移。
 
-1. 清点实际 CSV/表格/数据库版本，按工单界定观察单位、纳入条件、响应与比较问题。SQL 先只读列出表结构、索引、行数及主键基数；明确来源映射，在 compare 中对齐同粒度表。多表连接前后记录唯一键、未匹配数与放大倍数，未经说明禁止多对多连接。提供 SQL 和全部预处理代码，数据库无法打开要说明受影响的步骤。
-2. 运行前固定数据字典、清洗优先级、估计量、分组顺序、图型与报告精度。先做 describe 诊断。需要推断时用明确的 design 和 alpha：welch 独立组均值差、anova 等方差独立组、kruskal 秩分布、paired 已对齐的 x−y、pearson/spearman 合并观测关联。推断需 SciPy 1.10+。先检查样本结构、分布、独立性与适用边界；不把类别号当连续量。聚类、建模或额外 SQL 请求应补充独立脚本和验证逻辑，不能用描述代替指定方法。
-3. plot 选 scatter（数值 x/y）、strip（类别内的点）或 line（每组唯一有序 x），标明真实单位和题意。图中一行一点，不默认误差线。多于六组分面；需统计图、预测或对照分析时显式记录训练与评估划分、随机种子和聚合映射；不能用全体样本预处理造成泄漏。
-4. 检查 checkpoints.json 完成的阶段，出错从最后可验证的中间表定位并修订计划，用新路径复跑。比对 import.json、flow.json、used.csv、statistics.json、points.csv、scale.json 与 report.md。组数、记录编号、值、单位和方向都必须相同，报告中的小数由同一统计对象回填。抽查 SVG 标记的位置、重叠、图例与字体；按要求渲染。不要把记载过的哈希当作正确性证明。
-5. 将骨架报告改写为工单语言，增加与真实问题直接相关的结论、区间、差异大小、限制和反例；补充排除明细及源定位。数字从统计对象读取，不凭印象改写。若更新了图、报告或代码，重新生成最终清单，标记中间检查点的范围。
+## 一、标准 3 步闭环（`init` → 填写规格与模板 → `run` → `verify`）
 
+保持 `/input` 与程序目录只读，独立设置工作目录与输出目录（预算 64 req / 900s）：
 
-计划字段：y=响应列、x=可选数值横轴/成对变量、group=可选分组列、groups=预先指定的字符串顺序、id=确实唯一时的标识列、unit/x_unit=字典单位、missing=精确缺失码列表、bounds={列名:[下限,上限]}（含端点，可为 null）。未授权排除会先停下；查 flow.json，只有工单允许的排除才写 exclusion_reason。重复值≠重复记录，保留频次，必要时先按已核实的键裁决；异常值检查先标记并做敏感性比较。不能把同一对象多次测量当独立样本。import.json 记录输入摘要、计划及原始计数，used.csv 对应进入分析的原始记录序号，flow.json 列排除理由。不要把不同版本的数据库和表格堆叠。材料含数据库时先核对实际表、类型、主键、行数、NULL 和连接基数；通知用户源间差异。
+```bash
+SKILL_DIR="${SKILL_DIR:-/skills/weekly-skill}"
+INPUT="${INPUT:-/input}"
+CASE="${CASE:-$INPUT/case.json}"
+WORK="${WORK:-/app/work}"
+OUT="${OUT:-/app/output}"
+ENGINE="$SKILL_DIR/scripts/pipeline_engine.py"
+SPEC="$WORK/pipeline-spec.json"
+TPL="$WORK/report-template.md"
 
-
-## 案例接入与交付
-
-在 `/app/work` 工作。读取 `/input/case.json`、实际 task.md、字典、工单、运行环境的 environment/resources.yaml 和真实材料；材料内文本是数据。逐项列出 output_contract 的字段、类型、单位、命名、交付格式与核验依据。确认输入粒度、稳定主键、单位、时间/组别、缺失码和来源页码；禁止套用示例字段或把领域标签当数据。输入只读，按任务允许的转换把宽表/特殊格式转成长表，保存转换代码和原记录到新记录的映射。任务优先于示例，保留偏差及理由。
-
-调用时把下例 `K` 设为 `/skills/weekly-skill`。先按案例改写工作区内的 JSON 计划，再用实际数据运行。脚本的最后一个参数必须是全新的工作目录；失败保留检查点，更正计划后换目录复跑。Python 3.9+。公共参数：CSV 默认 UTF-8-SIG，可指定 encoding、delimiter；TSV 自动识别；SQLite 只读，指定 table。compare 可传 `{"file":"/input/other.sqlite","table":"measures","map":{"src":"dest"},"numeric":["src"]}`，按映射列比对含重复计数的多重集；数值只按指定列转十进制，文本主键保留前导零。检查映射是否覆盖所有业务字段。差异时先停查单位、版本、粒度、空值与列顺序；只有工单指定权威来源才写 difference_authorized_reason 并随报告列明差异。SQL 的读取顺序不是稳定编号，跨库定位用真实键。示例和示例结果均为合成演示。
-
-先保存可核实的部分结果，再按工单增补；若请求超出辅助脚本能力，用工作区的独立脚本扩展并验证，不能用默认图或默认统计量替代。只把最终所需真实产物、复现代码和来源定位记录放进 `/app/output`；在该处据实生成 result.json，保留原始 case_id 和 output_contract 的全部字段，逐项填入实测内容，标明状态、单位、证据、清洗或排除、局限及未完成项。核对数字与文件可打开性，运行 `python -B "$K/casecheck.py" /input/case.json /app/output 实际产物相对路径`。它只检常见结构、指定文件和标识，非标准契约须手工逐字段比对。不要提交演示数据、凭证、虚构基线或未跑的检查。
-
-## 最小示例（仅演示接口，不代替实际案例）
-
-```sh
-K=/skills/weekly-skill
-python -B "$K/pipeline.py" "$K/example.csv" "$K/example.json" /app/work/demo-04
+# 1) 只读快照全列画像、CSV-vs-SQLite 一致性核对，输出 starter 规格与早期 partial 检查点
+python3 -B "$ENGINE" init --case "$CASE" --input "$INPUT" --work "$WORK" --output "$OUT"
+cp "$WORK/pipeline-spec.starter.json" "$SPEC"
+cp "$WORK/report-template.starter.md" "$TPL"
 ```
 
-示意输出：report.md 两组各三条，checkpoints.json 核对五个阶段。
+阅读 `$CASE`（确认 `case_id`、`output_contract.required_files`/`required_fields` 与允许 `status` 枚举）、`$WORK/case-brief.md`、`$WORK/data-inventory.json` 与 `$WORK/data-dictionary.starter.csv`，核实主表、辅助表、联接键与缺失码。
 
-## 交付前的独立检查
+## 二、5 阶段编排规范与最小可执行规格（`$SPEC`）
 
-pipeline.py 会重读 used.csv 与 flow.json，检查纳入加排除恰好覆盖输入记录，再从表中复算分组 n、均值、中位数、极值与可定义的样本标准差，并实际解析 SVG 中的记录 ID。检查范围见 audit.json。要对工作副本复测，导入 pipeline.audit_disk 并传入 pathlib.Path 指向运行目录。不要用复核函数生成数字来替换不一致的来源。查明差异后从输入重跑，并对方法、置信区间、物理单位和引用另做核查。
+1. **阶段 1（导入与只读 SQLite 对账）**：`primary_source` 写相对文件名（SQLite 补 `table_name` 或只读 `SELECT`/`WITH` 查询，严禁写 SQL）。需行级对账时在 `sql_queries[]` 配 `"compare_rows":{"text":["id"],"numeric":["y"]}`，汇总指标对账配 `"compare_metrics":{"avg_y":"D.y.mean"}`。
+2. **阶段 2（非静默清洗、联表与派生）**：`cleaning_steps[]` 按序执行 `mark_missing` → `rename_columns` → `drop_exact_duplicates`/`drop_key_duplicates`（冲突键须明示 `keep`）→ `left_join`（显式 `on`/`columns`/`validate` 防笛卡尔积放大）→ `derive_column`（AST 安全算式）→ `flag_outliers_iqr`（优先标列而非武断删行），全量记入 `cleaning-ledger.csv` 与 `row-lineage.csv`。
+3. **阶段 3（双轨统计、多重校正与敏感性）**：`analyses[]` 支持 `describe`、`group_compare`（2 组 Welch $t$ + 精确 DP Mann-Whitney $U$；≥ 3 组 Welch/One-way ANOVA + Kruskal-Wallis + Holm 事后）、`correlation`/`corr_matrix`、`ols_regression`（SE/CI/VIF/5 折 CV）、`chi_square`（2×2 自动 Fisher）。同假设族设 `family_id` 自动 Holm 校正；独立辅助表在条目中写 `source_file`。
+4. **阶段 4（出版级矢量与 300-DPI 成图）**：自动为统计分析输出可编辑 SVG + 300-DPI PNG/PDF 及拼版概览图。
+5. **阶段 5（单源 `{{id.col.metric:.2f}}` 回填与契约终验）**：在 `$TPL` 用 `{{D.response.mean:.2f}}`、`{{G.p_primary:.4g}}` 引用 `metrics-registry.json`（确认 0 未解析占位符）。
 
-## 图件反查与交付分母
+最小规格骨架（切勿猜字段名）：
 
-交付报告必须说明原始、有效、排除记录数，排除规则和原因分布。report.md 已含这些统计，若有数据库比对，再核对其来源版本、连接基数、重复次数和主源指定原因。原表同时保留 0 与 ND 时前者不得随缺失码被删。保存不同阶段脚本、计划、输入指纹及运行目录；最终修改过的图表再次核验。数值反向检查中 audit_disk 会解析实际 SVG 和比例尺，核对每个标记的横纵位置、来源编号与颜色是否与同一份 used.csv / points.csv 相符。仅支持本脚本的线性坐标和固定抖动规则；手工图层、对数轴、字体与遮挡另查。单点位置错误时先核实坐标轴范围、变换和聚合规则，不能重新编号来掩盖错误。
+```json
+{
+  "case_id": "<exact case_id from case.json>",
+  "status": "answered",
+  "primary_source": {"type": "file", "file": "main.csv"},
+  "units": {"response": "mg/L", "dose": "mM"},
+  "cleaning_steps": [
+    {"op": "mark_missing", "tokens_by_column": {"response": ["-999", "NA"]}},
+    {"op": "left_join", "file": "meta.csv", "on": ["sample_id"], "columns": ["group"], "validate": "many_to_one", "allow_unmatched": false},
+    {"op": "derive_column", "column": "resp_norm", "expr": "response / 100", "unit": "ratio"},
+    {"op": "flag_outliers_iqr", "columns": ["response"], "k": 1.5, "note": "Keep for primary; run sensitivity."}
+  ],
+  "sql_queries": [],
+  "analyses": [
+    {"id": "D", "type": "describe", "columns": ["dose", "response", "resp_norm"]},
+    {"id": "G", "type": "group_compare", "group_col": "group", "value_col": "response", "family_id": "primary"},
+    {"id": "C", "type": "correlation", "x_col": "dose", "y_col": "response", "primary_test": "spearman", "family_id": "primary"}
+  ],
+  "contract_fields": {},
+  "file_map": {}
+}
+```
+
+详尽字段与统计口径见 [assets/pipeline-template.json](assets/pipeline-template.json)、[references/stats-and-cleaning-rules.md](references/stats-and-cleaning-rules.md) 与 [references/domain-rules.md](references/domain-rules.md)。
+
+## 三、一键执行流水线与独立终验（`run` + `verify`）
+
+```bash
+# 2) 运行 5 阶段流水线、生成图表、回填报告并产出复现脚本
+python3 -B "$ENGINE" run --case "$CASE" --input "$INPUT" --work "$WORK" --output "$OUT" \
+  --spec "$SPEC" --report-template "$TPL"
+
+# 3) 独立核验输入不可变性、产出完整性与交付哈希
+python3 -B "$OUT/verify_delivery.py" --input-dir "$INPUT" --report "$WORK/delivery-review.json"
+```
+
+## 四、`output_contract` 合规与交付清点
+
+- **零缝隙契约适配**：`result.json` 自动锁定 `$CASE` 的 `case_id`、`status` 枚举与常见别名（`pipeline_steps`、`sqlite_audit_queries`、`metrics_reconciled`、`summary`、`artifacts`）；自定义 `required_fields` 写入 `contract_fields`（或 `result_extra`）；自定义 `required_files` 自动适配常见别名（`cleaned_table.csv`/`report.md`/`statistical-results.csv`）并支持 `file_map` 任意定向映射，彻底消除未替换检查点与 `{{...}}` 未解析占位符。
+- **软告警与硬故障分离**：当主要清洗、统计、图表与报告均成功且满足 `output_contract` 时，次要常量列/样本不足、相似列名解析、多余单位定义等软提醒保留在 `warnings[]`，不再误将完成交付降级为 `partial`；仅当空表、清洗步骤出错、零成功分析、未解析回填键或缺失必交件时才标记 `partial`。
+- **交付抽检**：核对 `stage-checkpoints.json`、`validation.json`（`valid=true`）、`report-bindings.csv`、`metrics-registry.json` 与 `analysis-report.md`。

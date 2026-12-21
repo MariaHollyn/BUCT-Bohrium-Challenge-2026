@@ -1,0 +1,42 @@
+{
+  "case_id": "SYNTH-DA-DEMO-01",
+  "primary_source": {
+    "type": "file",
+    "file": "sample-data.csv"
+  },
+  "cleaning_steps": [
+    {
+      "op": "flag_outliers_iqr",
+      "columns": [
+        "response"
+      ],
+      "k": 1.5,
+      "note": "Retain the high response for the primary analysis."
+    }
+  ],
+  "analyses": [
+    {
+      "id": "D",
+      "type": "describe",
+      "columns": [
+        "dose",
+        "response"
+      ]
+    },
+    {
+      "id": "C",
+      "type": "correlation",
+      "x_col": "dose",
+      "y_col": "response",
+      "primary_test": "spearman",
+      "family_id": "response"
+    },
+    {
+      "id": "G",
+      "type": "group_compare",
+      "group_col": "group",
+      "value_col": "response",
+      "family_id": "response"
+    }
+  ]
+}

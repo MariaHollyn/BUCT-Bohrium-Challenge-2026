@@ -1,0 +1,11 @@
+{
+  "case_id": "SYNTH-DA-DEMO-01",
+  "note": "Synthetic non-official minimal demo case for interface verification only.",
+  "output_contract": {
+    "case_id": "preserve verbatim",
+    "status": "answered|partial|insufficient_evidence|input_error",
+    "result": "structured analysis payload",
+    "claims": "list of claims with kind, evidence, source_id, location",
+    "uncertainties": "source_gap, human_confirmation_needed, runtime_blocked"
+  }
+}

@@ -1,0 +1,8 @@
+sample_id,conc_mg_L,ph,note
+S-001,12.5 mg/L,7.2,Published baseline mean
+s 001,12.5 Âµg/mL,,Near-duplicate key with mojibake mu and blank pH
+S-002,500 ug/L,6.8,Needs ug/L to mg/L conversion (0.5 mg/L)
+S-003,0,7.0,True zero blank control
+S-004,-999,7.4,Injected sentinel code -999
+S-005,<LOD,６．９,Below LOD plus full-width digits in pH
+S-006,ND,16.8,Not detected concentration plus out-of-range pH transcription fault

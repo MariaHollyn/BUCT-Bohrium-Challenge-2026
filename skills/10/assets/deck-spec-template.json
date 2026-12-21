@@ -1,0 +1,33 @@
+{
+  "slide_count_target": 3,
+  "starting_deck_rel": "starting.pptx",
+  "deck_title": "Recovery",
+  "audience": "Researchers",
+  "mode": "from_template",
+  "template_rel": "template.pptx",
+  "slides": [
+    {
+      "source_slide": 1,
+      "layout_index": 3,
+      "layout_name": "Study comparison",
+      "slots": [
+        {
+          "shape_id": 3,
+          "idx": 1
+        },
+        {
+          "shape_id": 4,
+          "idx": 2
+        }
+      ]
+    },
+    {
+      "source_slide": 2,
+      "layout_index": 3
+    },
+    {
+      "source_slide": 3,
+      "layout_index": 3
+    }
+  ]
+}

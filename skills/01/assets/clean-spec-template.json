@@ -1,0 +1,90 @@
+{
+  "case_id": "DEMO-CLEAN-01",
+  "status": "answered",
+  "scope_boundary": "This synthetic example reproduces a published summary table. Each field follows the supplied dictionary.",
+  "executive_summary": "The seven records contain one repeated identifier. Retain the more complete row, convert concentrations to mg/L and flag the pH value of 16.8 for review.",
+  "table_rules": [
+    {
+      "table_rel": "published_aggregate.csv",
+      "output_name": "published_aggregate_cleaned.csv",
+      "normalize_encoding_and_text": true,
+      "column_rename_map": {},
+      "primary_key_columns": [
+        "sample_id"
+      ],
+      "dedup_policy": {
+        "enabled": true,
+        "normalize_key": true,
+        "keep": "most_complete",
+        "rule_id": "DEDUP-PK-01",
+        "rationale": "Normalize case/spaces/hyphens on sample_id and retain the most complete record (S-001 over s 001)."
+      },
+      "column_rules": [
+        {
+          "column": "sample_id",
+          "role": "identifier_or_text",
+          "missing_strategy": "tag_only_no_imputation",
+          "rule_id": "ID-01",
+          "rationale": "Primary identifier normalized for text whitespace only."
+        },
+        {
+          "column": "conc_mg_L",
+          "role": "numeric_metric",
+          "preserve_true_zero": true,
+          "missing_strategy": "tag_only_no_imputation",
+          "sentinel_values": [
+            "-999",
+            "NA"
+          ],
+          "target_unit": "mg/L",
+          "unit_conversions": {
+            "mg/L": 1.0,
+            "µg/mL": 1.0,
+            "ug/mL": 1.0,
+            "µg/L": 0.001,
+            "ug/L": 0.001
+          },
+          "significant_digits": 4,
+          "physical_min": 0.0,
+          "physical_max": 1000.0,
+          "outlier_action": "flag_only",
+          "rule_id": "METRIC-CONC-01",
+          "rationale": "Unify concentration to mg/L per data-dictionary.md; preserve true 0 and tag -999/<LOD/ND without imputation."
+        },
+        {
+          "column": "ph",
+          "role": "numeric_metric",
+          "preserve_true_zero": true,
+          "missing_strategy": "tag_only_no_imputation",
+          "sentinel_values": [
+            "-999",
+            "NA"
+          ],
+          "target_unit": "",
+          "unit_conversions": {},
+          "significant_digits": 4,
+          "physical_min": 0.0,
+          "physical_max": 14.0,
+          "outlier_action": "flag_only",
+          "rule_id": "METRIC-PH-01",
+          "rationale": "Normalize full-width digits and flag pH values outside [0.0, 14.0] without silent deletion."
+        },
+        {
+          "column": "note",
+          "role": "identifier_or_text",
+          "missing_strategy": "tag_only_no_imputation",
+          "rule_id": "NOTE-01",
+          "rationale": "Preserve notes with clean whitespace."
+        }
+      ]
+    }
+  ],
+  "exceptions": [],
+  "uncertainties": [
+    "Missing values and non-detects have separate status codes. S-006 needs a pH check against the source."
+  ],
+  "change_log": [
+    "Apply the rules in data-dictionary.md and reconcile source rows with the cleaned table."
+  ],
+  "contract_fields": {}
+}

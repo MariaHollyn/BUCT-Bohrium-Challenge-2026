@@ -1,0 +1,41 @@
+{
+  "case_id": "G01_TEMPLATE",
+  "style_tokens": {
+    "font_family": "DejaVu Sans",
+    "palette": {
+      "primary": "#2F5D8A",
+      "secondary": "#D9822B",
+      "tertiary": "#3F8F73",
+      "neutral": "#39424E"
+    },
+    "background": "#FBFCFE",
+    "text_color": "#26303A",
+    "connector_color": "#4B5563",
+    "stroke_width": "2",
+    "corner_radius": "10"
+  },
+  "color_remapping": {},
+  "term_replacements": {
+    "PBS wash": "PBS rinse",
+    "Plate Reader": "Microplate reader"
+  },
+  "assets_map": {
+    "sample_tube": {"file": "assets/sample_tube.svg", "required_counts": {"series_a": 1, "series_b": 1}},
+    "incubator": {"file": "assets/incubator.svg"},
+    "plate_reader": {"file": "assets/plate_reader.svg"}
+  },
+  "auto_bind_assets": true,
+  "asset_bindings": {},
+  "protected_by_file": {
+    "series/series_a.svg": ["Sample Tube"]
+  },
+  "target_svgs": [
+    "series/series_a.svg",
+    "series/series_b.svg"
+  ],
+  "compose_figures": [],
+  "external_figures": [],
+  "delivered_figures": [],
+  "preserved_scientific_items": [],
+  "contract_fields": {}
+}

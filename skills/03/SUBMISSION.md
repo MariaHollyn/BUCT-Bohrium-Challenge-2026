@@ -1,15 +1,23 @@
-# mark-ledger
+# 科研数据可视化与图注（v4.0.0）
 
 ## 好任务
 
-看似相同的散点图可能因源数据筛选、重叠或量纲发生偏差。需要让读者定位到各个坐标。
+先明确每幅图要回答的问题和对比对象，区分独立样本、配对重复测量、同日重复与汇总统计量，再从 `/input` 原始数据直接出图，确保坐标、基线、误差定义、图注与工单 `output_contract` 完全一致。
 
 ## 好作品
 
-图中每个数据符号使用记录编号，点表记录源值、像素和形状，比例尺独立存档。保留组间双重编码，连接线重复横轴时停止。入口 SKILL.md 说明输入、输出和最小调用。ledger.py 负责读取和来源记录，plot.py 是本题计算入口，casecheck.py 检查常见交付结构。复用时替换示例表和计划，不改原始输入。
+基于 Matplotlib/Pillow 实现可编辑 SVG（`svg.fonttype='none'`）、矢量 PDF（`pdf.fonttype=42`）与 300-DPI PNG 三格式导出，配备 Okabe-Ito 色盲友好配色与差异线型/标记，支持 `scatter`/`line`/`bar_with_error`/`box`/`violin`/`paired`/`histogram`/`heatmap_corr`。
+
+- 柱状图强制 `y=0` 基线；双因子柱图区分实测零、`unobserved` 与 `no_valid_value`，≤ 36 组合逐格标 `NA`，> 36 组合在图注指向 `figure_data_summary.csv` 的 `detail_kind=empty_cell`。
+- 相关热图输出完整 `correlation-cells.csv` 并按实际色阶 sRGB 校验逐格文字对比度；自动生成联图 `figure_composite.png` 与 CVD/灰度无障碍模拟预览。
+- 支持 `file_map` 与 `contract_fields` 对齐自定义输出契约，并附独立验收脚本 `verify_delivery.py --with-domain` 与可重画脚本 `plot_repro.py`。
 
 ## 好效果
 
-对随包合成表解析 SVG，核对 6 个编号和坐标反算；另测重复横轴拒绝连线。仅提供基础线性图，期刊字体、导出与密集布局仍需逐图验证。 仅报告本地自测；未测基础 Agent 增益或官方分数。
+修复了非致命软告警触发误 `partial` 降级的问题：当图件成功渲染且契约完整时，软提示保留于 `warnings[]` 与审计报告，交付保持完成态；零图件产出或缺失必交件时如实标记 `partial`。
 
-新增窄量程与跨组重合检查：1000000 至 1000000.2 之间的六个纵轴刻度可区分，两个重合点仍能定位到 A、B 两组各自的行号。检查的是 SVG 与映射文件，不代替印刷预览。
+[合成示例](examples/minimal-demo/README.md)可在本地复现完整的出图、联图、无障碍审核与可重画验收。
+
+## 边界与验收
+
+实测零与缺失/空组合严格分离；`n=1` 不绘制误差区间；重画前先校验输入 SHA-256 与绘图数据表 `figure_data_summary.csv` 一致性。

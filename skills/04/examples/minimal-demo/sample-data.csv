@@ -1,0 +1,16 @@
+group,dose,response,outcome
+ctrl,0.0,10.2,low
+ctrl,0.0,9.8,low
+ctrl,0.0,10.5,low
+ctrl,0.0,10.1,low
+ctrl,0.0,10.2,low
+mid,5.0,14.8,mid
+mid,5.0,15.3,mid
+mid,5.0,14.6,mid
+mid,5.0,15.1,mid
+mid,5.0,15.0,mid
+high,10.0,21.4,high
+high,10.0,20.9,high
+high,10.0,22.1,high
+high,10.0,21.7,high
+high,10.0,45.0,high

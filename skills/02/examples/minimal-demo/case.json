@@ -1,0 +1,20 @@
+{
+  "case_id": "DEMO_STAT_SYNTH_01",
+  "note": "Synthetic interface demonstration only; not an official evaluation case.",
+  "analysis_plan": {
+    "seed": 20250308,
+    "alpha": 0.05,
+    "cleaning": {"duplicate_policy": "retain", "outlier_policy": "flag_and_retain"},
+    "derive": [
+      {"name": "delta_u", "type": "expr", "expr": "response_u - baseline_u"}
+    ],
+    "analyses": [
+      {"id": "G1", "type": "group_comparison", "outcome": "response_u", "group": "group", "method": "welch_t", "group_order": ["treated", "control"]},
+      {"id": "P1", "type": "paired_comparison", "columns": ["response_u", "baseline_u"], "method": "paired_t"}
+    ]
+  },
+  "output_contract": {
+    "required_fields": ["case_id", "status", "n_rows", "key_findings", "p_value", "effect_size", "confidence_interval", "report_path", "cleaned_data"],
+    "required_files": ["result.json", "report.md", "cleaned.csv"]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "case_id": "DEMO_PPT_01",
+  "title": "Illustrative Academic Presentation Demo",
+  "output_contract": {
+    "required_fields": ["case_id", "status", "deck_title", "actual_slide_count", "slides_plan", "deliverables", "uncertainty"],
+    "status_enum": ["completed", "partial", "failed"]
+  }
+}

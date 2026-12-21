@@ -1,0 +1,84 @@
+{
+  "case_id": "SYNTH-8",
+  "deck_title": "Rainfall across field sites",
+  "audience": "Research group",
+  "slide_count_target": 3,
+  "time_budget_minutes": 3,
+  "slides": [
+    {
+      "slide_number": 1,
+      "title": "How did rainfall vary across sites?",
+      "narrative_role": "question",
+      "bullets": [
+        "Three gauges recorded the same storm.",
+        "All sites used the same instrument and reading time."
+      ],
+      "speaker_notes": "The shared setup lets us compare the event across locations. First look at the central gauge.",
+      "seconds": 60,
+      "source_anchors": [
+        {
+          "source_rel": "brief.md",
+          "locator": "Design",
+          "quote": "Three gauges tracked a single storm."
+        }
+      ],
+      "layout_index": 1,
+      "master_index": 0
+    },
+    {
+      "slide_number": 2,
+      "title": "Central recorded the most rain",
+      "narrative_role": "finding",
+      "bullets": [
+        "Central received 19 mm.",
+        "South recorded 11 mm."
+      ],
+      "speaker_notes": "Start with the central column, then compare the stations on either side. These readings describe one storm.",
+      "seconds": 60,
+      "source_anchors": [
+        {
+          "source_rel": "brief.md",
+          "locator": "Results",
+          "quote": "The central site had the most rain."
+        }
+      ],
+      "layout_index": 3,
+      "master_index": 0,
+      "body_idx": 1,
+      "media_idx": 2,
+      "caption": "Figure A. Rainfall by site (mm)",
+      "chart": {
+        "source_rel": "rain.csv",
+        "category": "Site",
+        "series": [
+          "Rainfall (mm)"
+        ],
+        "kind": "column",
+        "axis_title": "Rainfall (mm)"
+      }
+    },
+    {
+      "slide_number": 3,
+      "title": "One storm cannot establish a trend",
+      "narrative_role": "limitations",
+      "bullets": [
+        "The site comparison applies to this event.",
+        "Repeat measurements across seasons before drawing longer-term conclusions."
+      ],
+      "speaker_notes": "A single event cannot tell us which site usually gets the most rain. The next study should repeat this comparison.",
+      "seconds": 60,
+      "source_anchors": [
+        {
+          "source_rel": "brief.md",
+          "locator": "Scope",
+          "quote": "One storm cannot establish a seasonal pattern."
+        }
+      ],
+      "layout_index": 1,
+      "master_index": 0
+    }
+  ],
+  "mode": "from_template",
+  "template_rel": "target-template.pptx",
+  "starting_deck_rel": ""
+}

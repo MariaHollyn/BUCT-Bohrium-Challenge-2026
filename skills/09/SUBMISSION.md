@@ -1,14 +1,21 @@
-# precise-slide-revision
+# 学术演示稿精准修订引擎（`academic-slide-editor` v4.1.3）
 
 ## 好任务
-根据指令对学术 PPT 局部编辑或生成新页，记录对象级差异并保全其余部件。 适用于指定了真实输入、受众与版式的科研汇报。
+研究者在组会、答辩或投稿返修前常收到局部修订意见，需要精准更新指定页的结论措辞、表格单元格、实验原图与原生图表数据，并确保修订后演示稿完全可编辑、未改页面与原有讲稿零漂移、原稿有完整备份可追溯。
 
 ## 好作品
-SKILL.md 说明流程，deck.py 建立版式与对象清单、页时预算和渲染检查；revise.py 负责专门任务。example.json 是可替换的最小映射，casecheck.py 提供结构检查。按实际对象、来源、时长和目标模板换入参数，保留修订记录。
+本 Skill 采用 `init → build + verify` 闭环（入口 [SKILL.md](SKILL.md)，操作细节见 [references/domain-rules.md](references/domain-rules.md)），v4.1.3 在高精度本地对象编辑引擎基础上完成关键工程化升级：
+1. **高保真原位编辑与二次回读**：支持跨格式 run 文本替换（保护手动换行与动态页码域）、`replace_paragraphs`、`replace_cell`（含合并单元格保护）、`replace_image`（原图框内等比居中）、原生 `chart` 缓存与内嵌 Excel 工作簿同步，以及 `action: "append"` 和 `mode: "from_template"`；自动输出 `starting_deck_backup.pptx`、`slide-diff-ledger.json` 与 `slide-diff-report.md`，保存后二次打开校验未改页 XML 哈希、`reopened_match` 与 `workbook_verified`。
+2. **彻底消除误阻断与修订回退**：清晰区分真实结构性错误（缺源文件、非法 `shape_id`、PPTX 损坏、母版/未改页漂移、契约必需文件缺失）与软性审阅提示（缺失 `source_anchors`、未逐字匹配引文、缺本地预览等）；绝不因锚点告警丢弃或暂缓用户请求的页面编辑，健康交付统一输出 `status == "completed"` 与简洁客观的修订摘要。
+3. **PyMuPDF 渲染后 PDF 几何审计与前后视觉对照**：自动调用 LibreOffice 与 PyMuPDF 生成 `before_after_diff.png` 与 `deck_contact_sheet.png`，并对渲染 PDF 每页执行文本-文本重叠、文本-前景图重叠、页边界裁切与拥挤度实测（输出至 `page-audit.json`），无渲染器时优雅降级不报错。
+4. **完整 `output_contract` 自动适配**：自动解析 `case.json`、`output_contract` 与 `task.md` 要求的输出 `.pptx`/`.pdf` 命名及结果字段。
 
 ## 好效果
-在合成稿上完成单一对象定点替换，并按包内部件比对，仅目标页发生变化；错配原文会停止。不自动修改跨 run 文字或复杂图表。 未测平台正式案例，不将结构检查计为视觉通过。
 
-两页样稿中相同句首出现多次，已验证只修改第二段指定片段；保留第一段粗体与备注，仅第一页 XML 改变。无定位的歧义请求及负索引均被拒绝。
+按对象核对连续编辑的中间值，重开演示稿时只用最终值验收，保留修改历史。
 
-本轮验证两页原生演示中的重复值：只把样本 002 的读数从 1.20 改为 1.25，保留 001、目标粗体、讲稿与其他包部件。首版无法定位表格对象；新版拒绝局部数字、错行标签、越界和合并格。另测第二页普通文本局部替换。均为合成例。
+本地合成用例对比（v4.1.0 与本修订版）
+
+PPTX 保存重开，正文和单元格两次编辑均通过，篡改中间记录则不通过。
+
+回归用例为 `test_multiple_edits_to_one_object_read_back_as_a_chain`。在本目录执行 `python -B -m unittest discover -s tests -v` 可复核。以上仅为本地验证，平台固定案例由组织方独立评测。
